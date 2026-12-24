@@ -100,7 +100,6 @@ export function SingAlong({ recording, items, left, right }: Props) {
     const next = tapMark(marks, audio.current?.currentTime ?? 0);
     setMarks(next);
     if (next.to !== undefined) seek(next.from ?? 0);
-    else if (next.from !== undefined) toast.show("The start is marked. Tap again where the line ends.", { variant: "info" });
   };
 
   return (
@@ -147,6 +146,8 @@ export function SingAlong({ recording, items, left, right }: Props) {
           </>
         )}
       </div>
+      {/* Said, not shown: a message on screen would cover the button to tap next. */}
+      <p role="status" className="sr-only">{marks.from !== undefined && marks.to === undefined && "The start is marked. Tap again where the line ends."}</p>
       <audio
         ref={audio}
         src={recording.src}
