@@ -13,7 +13,7 @@ export function Sit() {
   const sitting = useSitting();
   const now = useNow(1000);
   const [minutes, setMinutes] = useState(10);
-  const left = sitting.state === "sitting" ? Math.max(0, Math.ceil((sitting.endsAt - now) / 1000)) : 0;
+  const left = sitting.state === "sitting" ? Math.min(sitting.minutes * 60, Math.max(0, Math.ceil((sitting.endsAt - now) / 1000))) : 0;
 
   return (
     <div className="mx-auto grid w-full max-w-sm gap-5 text-center">
