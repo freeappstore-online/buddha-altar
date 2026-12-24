@@ -17,6 +17,7 @@
   --color-accent-soft: var(--accent-soft, var(--accent));
   --color-accent-deep: var(--accent-deep, var(--accent));
   --color-accent-hover: var(--accent-hover, var(--accent));
+  --color-on-accent: var(--on-accent);
   --color-sky: var(--sky, #0ea5e9);
   --color-sky-soft: var(--sky-soft, #e0f2fe);
   --color-sky-deep: var(--sky-deep, #0369a1);
@@ -38,6 +39,7 @@
 }
 
 @theme {
+  --font-display: "Fraunces", Georgia, serif;
   --animate-sdk-fade-in: sdk-fade-in 150ms ease-out;
   --animate-sdk-slide-up: sdk-slide-up 200ms ease-out;
   --animate-sdk-drawer: sdk-drawer 200ms ease-out;
@@ -50,71 +52,242 @@
     from { transform: translateX(100%); }
     to { transform: translateX(0); }
   }
+
+  /* Candle flame, its light, and incense smoke. Used only with motion-safe. */
+  --animate-flicker: flicker 2.6s ease-in-out infinite;
+  --animate-glow: glow 3.8s ease-in-out infinite;
+  --animate-smoke: smoke 8s linear infinite;
+  @keyframes flicker {
+    0%, 100% { transform: scale(1, 1); }
+    30% { transform: scale(0.94, 1.07); }
+    55% { transform: scale(1.04, 0.95); }
+    80% { transform: scale(0.97, 1.03); }
+  }
+  @keyframes glow { 0%, 100% { opacity: 1; } 50% { opacity: 0.72; } }
+  @keyframes smoke {
+    0% { transform: translateY(6px); opacity: 0; }
+    25% { opacity: 1; }
+    70% { opacity: 0.8; }
+    100% { transform: translateY(-16px); opacity: 0; }
+  }
 }
 
 @layer base {
 :root {
-  --paper: #ffffff;
-  --ink: #1a1a1a;
-  --muted: #6b7280;
-  --line: #e5e7eb;
-  --line-strong: #d1d5db;
-  --panel: #f9fafb;
-  --success: #16a34a;
-  --warning: #d97706;
-  --danger: #dc2626;
-  --accent: #2563eb;
-  --paper-deep: #f3f4f6;
+  --paper: #fbf6ec;
+  --ink: #2c211a;
+  --muted: #6b5a4c;
+  --line: #e6dac5;
+  --line-strong: #cdbb9f;
+  --panel: #fffcf5;
+  --success: #3f7a3a;
+  --warning: #a8650b;
+  --danger: #b3261e;
+  --accent: #8e2f2b;
+  --on-accent: #fffaf0;
+  --paper-deep: #f3ead9;
   --ink-strong: var(--ink);
-  --panel-glass: rgba(255, 255, 255, 0.72);
-  --popover: var(--paper);
-  --scrim: rgba(0, 0, 0, 0.5);
-  --accent-soft: #dbeafe;
-  --accent-deep: #1e40af;
+  --panel-glass: rgba(255, 252, 245, 0.8);
+  --popover: var(--panel);
+  --scrim: rgba(28, 17, 12, 0.55);
+  --accent-soft: #f6dfd2;
+  --accent-deep: #6f1f1d;
   --accent-hover: var(--accent-deep);
-  --sky: #0284c7;
-  --sky-soft: #e0f2fe;
-  --sky-deep: #075985;
-  --mint: #059669;
-  --mint-soft: #d1fae5;
-  --mint-deep: #065f46;
+  --sky: #2f6f8f;
+  --sky-soft: #dcecf2;
+  --sky-deep: #1f4f68;
+  --mint: #3f7d5a;
+  --mint-soft: #dcefe2;
+  --mint-deep: #28553c;
   --success-soft: color-mix(in srgb, var(--success) 15%, var(--paper));
   --warning-soft: color-mix(in srgb, var(--warning) 15%, var(--paper));
   --danger-soft: color-mix(in srgb, var(--danger) 15%, var(--paper));
   --radius: 0.75rem;
   --radius-sm: 0.5rem;
   --radius-lg: 1rem;
-  --shadow: 0 12px 28px rgba(26, 41, 81, 0.08);
+  --shadow: 0 12px 28px rgba(66, 36, 18, 0.1);
   --shadow-lg: var(--shadow);
-  --font-display: "Fraunces", Georgia, serif;
   font-family: "Manrope", system-ui, sans-serif;
+
+  /* The altar picture. It keeps its own colours in light and dark mode. */
+  --halo: #f3cf7a;
+  --wall:#7c2f28;
+  --wall-glow:#a5492f;
+  --wall-line:#4f1b18;
+  --pillar:#4a1f17;
+  --pillar-light:#8a4a32;
+  --gilt:#d9ab4e;
+  --wood-light:#8a5733;
+  --wood-dark:#3f2415;
+  --cloth:#8e2f2b;
+  --cloth-dark:#5a1b1c;
+  --brass-light:#f0cf7e;
+  --brass-dark:#94672a;
+  --wax:#f6ead0;
+  --flame:#ffb43d;
+  --flame-core:#fff3c4;
+  --flame-soft:#ffd27a;
+  --ember:#ff6a3c;
+  --incense:#8f5b34;
+  --smoke:#f4efe6;
+  --porcelain:#f7f4ec;
+  --porcelain-line:#5c7ba0;
+  --porcelain-in:#d9d6cc;
+  --water:#bfe0ea;
+  --fruit:#ef9a3c;
+  --fruit-line:#a85a18;
+  --paper-slip:#fdf6e3;
+  --leaf:#5d8f4e;
+  --leaf-dark:#35603a;
+  --bark:#6d5038;
+  --sky-warm:#f3dcae;
+  --sky-glow:#fff3d2;
+  --hill-far:#a9bfc3;
+  --hill-mid:#7fa09b;
+  --hill-near:#5c8272;
+  --mist:#e7ece6;
+  --sun:#f6c98a;
+  --night:#1c2746;
+  --night-deep:#120d0b;
+  --night-hill:#101831;
+  --moon:#f8eecb;
 }
 
 /* Dark mode: the SDK sets data-theme="dark" on <html> when the system is dark
    or the user picks dark in the Shell's theme toggle. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --paper: #0f0f0f;
-  --ink: #f5f5f5;
-  --muted: #9ca3af;
-  --line: #2d2d2d;
-  --line-strong: #404040;
-  --panel: #1a1a1a;
-  --success: #22c55e;
-  --warning: #fbbf24;
-  --danger: #ef4444;
-  --paper-deep: #0a0a0a;
-  --panel-glass: rgba(26, 26, 26, 0.8);
-  --accent: #60a5fa;
-  --accent-soft: #172554;
-  --accent-deep: #bfdbfe;
-  --sky: #38bdf8;
-  --sky-soft: #082f49;
-  --sky-deep: #bae6fd;
-  --mint: #34d399;
-  --mint-soft: #022c22;
-  --mint-deep: #a7f3d0;
-  --shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
+  --paper: #17100d;
+  --ink: #f4e9da;
+  --muted: #b9a693;
+  --line: #3a2b23;
+  --line-strong: #584437;
+  --panel: #211814;
+  --success: #86c07c;
+  --warning: #f0b24c;
+  --danger: #f28b82;
+  --paper-deep: #100b09;
+  --panel-glass: rgba(33, 24, 20, 0.85);
+  --accent: #e2ae5c;
+  --on-accent: #24160a;
+  --accent-soft: #46301b;
+  --accent-deep: #f7d9a4;
+  --accent-hover: #f0c47d;
+  --sky: #7fbcd6;
+  --sky-soft: #16313d;
+  --sky-deep: #c2e2ef;
+  --mint: #85c79f;
+  --mint-soft: #17311f;
+  --mint-deep: #c3e8cf;
+  --shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+}
+
+/* What the Buddha is made of. */
+[data-material="gold"] {
+  --fig-light:#fbe6a2;
+  --fig-base:#e0ad45;
+  --fig-shade:#a8701f;
+  --fig-line:#5f3a10;
+  --robe-light:#f3cd74;
+  --robe-base:#cf9632;
+  --robe-shade:#93601a;
+  --hair:#b98028;
+  --hair-line:#6d4513;
+  --lip:#c98a35;
+  --bowl:#6b4620;
+  --bowl-in:#3a2410;
+}
+[data-material="bronze"] {
+  --fig-light:#c9a27a;
+  --fig-base:#8f6643;
+  --fig-shade:#553823;
+  --fig-line:#2b1a0f;
+  --robe-light:#b18a63;
+  --robe-base:#7a5538;
+  --robe-shade:#462d1b;
+  --hair:#553823;
+  --hair-line:#2b1a0f;
+  --lip:#7d553a;
+  --bowl:#3a2718;
+  --bowl-in:#1e130b;
+}
+[data-material="jade"] {
+  --fig-light:#e4f3df;
+  --fig-base:#a5cfae;
+  --fig-shade:#6a9f80;
+  --fig-line:#2f5a47;
+  --robe-light:#cfe8cf;
+  --robe-base:#8dbf9c;
+  --robe-shade:#588d70;
+  --hair:#7bb090;
+  --hair-line:#3f7059;
+  --lip:#86b896;
+  --bowl:#4f8168;
+  --bowl-in:#2f5a47;
+}
+[data-material="stone"] {
+  --fig-light:#ffffff;
+  --fig-base:#ece8e0;
+  --fig-shade:#bdb6aa;
+  --fig-line:#6d665b;
+  --robe-light:#fbf9f5;
+  --robe-base:#ded9cf;
+  --robe-shade:#aea699;
+  --hair:#cfc9be;
+  --hair-line:#8b8478;
+  --lip:#d8cfc4;
+  --bowl:#a39b8e;
+  --bowl-in:#6d665b;
+}
+[data-material="wood"] {
+  --fig-light:#e9c79c;
+  --fig-base:#c4935f;
+  --fig-shade:#8a5c33;
+  --fig-line:#4c2e16;
+  --robe-light:#dab183;
+  --robe-base:#b07d4b;
+  --robe-shade:#744a27;
+  --hair:#8a5c33;
+  --hair-line:#4c2e16;
+  --lip:#a96f45;
+  --bowl:#5b3a1f;
+  --bowl-in:#331f0f;
+}
+[data-material="painted"] {
+  --fig-light:#fdebb9;
+  --fig-base:#eec268;
+  --fig-shade:#c08a35;
+  --fig-line:#4b2a14;
+  --robe-light:#f0a04b;
+  --robe-base:#d26a26;
+  --robe-shade:#98401a;
+  --hair:#27304f;
+  --hair-line:#5f6c98;
+  --lip:#c4574a;
+  --bowl:#2c3350;
+  --bowl-in:#161a2c;
+}
+
+/* The flowers in the vases. */
+[data-flower="pink"] {
+  --petal:#ec9fb4;
+  --petal-light:#f9d3dc;
+  --petal-line:#b3576f;
+}
+[data-flower="white"] {
+  --petal:#f6f1e4;
+  --petal-light:#ffffff;
+  --petal-line:#a89f86;
+}
+[data-flower="gold"] {
+  --petal:#f2bb3f;
+  --petal-light:#fadb85;
+  --petal-line:#a97514;
+}
+[data-flower="faded"] {
+  --petal:#b79a78;
+  --petal-light:#cdb595;
+  --petal-line:#7d6247;
 }
 
 /* Shell text preferences scale rem-based typography without blocking zoom. */
@@ -143,5 +316,4 @@ html { overflow-wrap: anywhere; }
 /* No bottom inset: the Shell pads the bottom itself (its status bar, or the frame). */
 body { padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
 img, video, canvas { max-width: 100%; }
-
 }

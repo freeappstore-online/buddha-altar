@@ -1,78 +1,117 @@
-import { type ReactNode, useEffect, useState } from "react";
 import { initApp } from "@freeappstore/sdk";
-import { type NavItem, PageHeader, Shell } from "@freeappstore/sdk/ui";
+import { Modal, type NavItem, Shell, useSetting, useToast } from "@freeappstore/sdk/ui";
+import { type ReactNode, useEffect, useState } from "react";
+import { type Music, playMusic, setSound, soundOn, stopMusic } from "./lib/sound";
+import { Altar } from "./screens/Altar";
+import { MyBuddha } from "./screens/MyBuddha";
+import { Prayers } from "./screens/Prayers";
+import { Sayings } from "./screens/Sayings";
+import { Sit } from "./screens/Sit";
+import { Choice, Icon } from "./ui";
 
-// "buddha-altar" is replaced by the CLI scaffold or deployment flow with this app's id.
 export const fas = initApp({ appId: "buddha-altar" });
 
-// The app's screens. Shell renders them as icon + word tabs with the current
-// screen highlighted: a bottom tab bar on phones and tablets (navPlacement="bottom",
-// below 1024px, where PageHeader titles hide visually), the topbar on computers.
-// The app's name shows in the 16px bottom bar of an installed app.
-// Add one entry per primary screen; `title` becomes the browser tab title.
-// Settings and About are not screens: they live behind the topbar's settings
-// button (Shell's built-in Settings page, `about` at its bottom).
 const NAV: NavItem[] = [
-  { label: "Home", href: "/", title: "buddha-altar", icon: <Icon d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z" /> },
-  { label: "List", href: "/list", title: "List — buddha-altar", icon: <Icon d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /> },
-  { label: "Stats", href: "/stats", title: "Stats — buddha-altar", icon: <Icon d="M4 20V10M10 20V4M16 20v-7M22 20H2" /> },
+  { label: "Altar", href: "/", title: "Buddha Altar", icon: <Icon name="altar" /> },
+  { label: "Buddha", href: "/buddha", title: "My Buddha — Buddha Altar", icon: <Icon name="buddha" /> },
+  { label: "Prayers", href: "/prayers", title: "Prayers — Buddha Altar", icon: <Icon name="prayers" /> },
+  { label: "Sayings", href: "/sayings", title: "Sayings — Buddha Altar", icon: <Icon name="sayings" /> },
+  { label: "Sit", href: "/sit", title: "Sit — Buddha Altar", icon: <Icon name="sit" /> },
 ];
 
-// The component for each NAV href. Unknown paths show Home.
-const SCREENS: Record<string, () => ReactNode> = { "/": Home, "/list": List, "/stats": Stats };
+const SCREENS: Record<string, () => ReactNode> = { "/": Altar, "/buddha": MyBuddha, "/prayers": Prayers, "/sayings": Sayings, "/sit": Sit };
+
+const ABOUT =
+  "A quiet altar to keep on your phone. Choose how your Buddha is shown, light a candle and incense, offer flowers and water, and pray. " +
+  "Your altar and your own prayer stay on this device. The pictures and sounds were made for this app; no recordings are used. " +
+  "Sayings are quoted from F. Max Müller’s Dhammapada and V. Fausböll’s Sutta-Nipata (1881, public domain). " +
+  "The verses in Prayers are traditional, with plain English by this app. Buddhist traditions differ, so follow your own teacher or temple where they do. " +
+  "Free on https://freeappstore.online.";
 
 export default function App() {
   const [path, setPath] = useState(() => window.location.pathname);
-
-  // Keep the screen in step with the browser's back and forward buttons.
   useEffect(() => {
     const sync = () => setPath(window.location.pathname);
     window.addEventListener("popstate", sync);
     return () => window.removeEventListener("popstate", sync);
   }, []);
-
-  // Nav clicks switch screens without a page load. Shell scrolls to the top
-  // and moves focus to the new screen's PageHeader.
   const navigate = (href: string) => {
     window.history.pushState(null, "", href);
     setPath(window.location.pathname);
   };
+  const Screen = SCREENS[path] ?? Altar;
 
-  const Screen = SCREENS[path] ?? Home;
-
-  // No account: the topbar's settings icon opens Settings (your preferences, theme,
-  // text size, install, About). Declare preferences with the settings prop and read
-  // them with useSetting(key). Add signIn only when a feature needs an account.
-  // The 16px bottom bar shows the app's name with "Install app" (worded per
-  // device) in a browser tab, and with the app's address once installed.
   return (
-    <Shell app={fas} appName={"buddha-altar"} nav={NAV} navPlacement="bottom" onNavigate={navigate} about={ABOUT}>
-      <div className="mx-auto w-full max-w-3xl p-4 sm:p-8">
+    <Shell
+      app={fas}
+      appName="Buddha Altar"
+      nav={NAV}
+      navPlacement="bottom"
+      onNavigate={navigate}
+      about={ABOUT}
+      settings={[
+        { key: "sound", label: "Sound", type: "toggle", default: true },
+        { key: "volume", label: "Volume", type: "slider", default: 80, min: 0, max: 100, step: 5 },
+        { key: "incenseMinutes", label: "Minutes the incense burns", type: "slider", default: 15, min: 5, max: 60, step: 5 },
+      ]}
+      headerActions={<MusicButton />}
+    >
+      <SoundSettings />
+      <div className="mx-auto w-full max-w-5xl p-4 sm:p-8">
         <Screen />
       </div>
     </Shell>
   );
 }
 
-const ABOUT = "buddha-altar is a free app on FreeAppStore.";
+/** Passes the sound settings to the player, which lives outside React. */
+function SoundSettings() {
+  const [on] = useSetting<boolean>("sound");
+  const [volume] = useSetting<number>("volume");
+  useEffect(() => setSound(on !== false, (volume ?? 80) / 100), [on, volume]);
+  return null;
+}
 
-// A 20px stroke icon for a nav item. Decorative: the label names the screen.
-function Icon({ d }: { d: string }) {
+const MUSIC: { value: Music; label: string }[] = [
+  { value: "off", label: "Silence" },
+  { value: "bowls", label: "Singing bowls" },
+  { value: "strings", label: "Soft strings" },
+  { value: "rain", label: "Rain and a far bell" },
+];
+
+function MusicButton() {
+  const [open, setOpen] = useState(false);
+  const [music, setMusic] = useState<Music>("off");
+  const [sound] = useSetting<boolean>("sound");
+  const toast = useToast();
+  useEffect(() => stopMusic, []);
+  useEffect(() => {
+    if (sound === false) setMusic("off");
+  }, [sound]);
+
+  const choose = (m: Music) => {
+    if (m !== "off" && !soundOn()) {
+      toast.show("Sound is off. You can turn it on in Settings.", { variant: "info" });
+      return;
+    }
+    playMusic(m);
+    setMusic(m);
+  };
+
   return (
-    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d={d} />
-    </svg>
+    <>
+      <button
+        type="button"
+        aria-label={music === "off" ? "Music" : "Music, playing"}
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+        className={`flex size-11 cursor-pointer items-center justify-center rounded-full hover:text-accent focus-visible:outline-2 focus-visible:outline-accent ${music === "off" ? "text-ink" : "bg-accent-soft text-accent-deep"}`}
+      >
+        <Icon name="music" />
+      </button>
+      <Modal open={open} onClose={() => setOpen(false)} title="Music">
+        <Choice legend="Play" hideLegend name="music" value={music} options={MUSIC} onChange={choose} />
+      </Modal>
+    </>
   );
-}
-
-function Home() {
-  return <PageHeader title={"Welcome to buddha-altar"} description="Edit web/src/App.tsx to get started." />;
-}
-
-function List() {
-  return <PageHeader title="List" description="A sample screen. Replace it with one of your app's screens, or remove it from NAV." />;
-}
-
-function Stats() {
-  return <PageHeader title="Stats" description="A sample screen. Replace it with one of your app's screens, or remove it from NAV." />;
 }

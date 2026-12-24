@@ -54,3 +54,30 @@ Canonical source and guidance:
 https://github.com/freeappstore-online/platform/blob/main/docs/composable-starter-contract.md
 https://github.com/freeappstore-online/platform/blob/main/docs/starter-release.md
 https://github.com/freeappstore-online/platform/blob/main/CONTRIBUTING.md#updating-the-external-app-starter-repositories
+
+# Buddha Altar
+
+A quiet Buddhist altar for a phone: choose how the Buddha is shown, make offerings,
+pray, read a daily saying, sit with a timer. Everything is saved on the device
+(`web/src/lib/altar.ts`); there are no accounts.
+
+Respect comes first; this is for people who practise.
+- No scores, streaks, merit counts, rankings, ads or paid offerings.
+- The Buddha is the highest thing in the picture. Offerings stand below him, and
+  nothing is ever drawn over his face.
+- Options in `data/buddha.ts` are forms the traditions use. Add no novelty ones.
+- Traditions differ. Say which one a verse or custom belongs to.
+
+Sayings (`data/sayings.ts`) are word for word. Many "Buddha quotes" online are in no
+scripture, so add one only after reading it in the named translation:
+- Dhammapada, F. Max Muller, 1881: Project Gutenberg eBook 2017.
+- Sutta-Nipata, V. Fausboll, 1881: Sacred Books of the East 10,
+  archive.sacred-texts.com/bud/sbe10.
+
+Prayers (`data/prayers.ts`): the originals are traditional. They were read in the
+Spirit Rock chant sheet and the Pittsburgh Buddhist Center Vandana book (Pali),
+Wikipedia (Four Great Vows, Nianfo, Om mani padme hum) and yowangdu.com (Tibetan
+refuge). The English is this app's own, except the Metta Sutta lines (Fausboll).
+
+Pictures are drawn in code (`art/`). Sounds are calculated in `lib/samples.ts`; there
+are no recordings. Sound starts only from a tap.
