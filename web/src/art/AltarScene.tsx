@@ -91,7 +91,8 @@ export function AltarScene({ buddha, offerings, label, bowing = false, className
 
 const ROOM = { x: -800, y: -500, width: 2000, height: 1500 };
 
-/** Repeats a strip of the room to both sides, mirrored. The strips overlap a little, so no line shows between them. */
+/** Repeats a strip of the room to both sides, mirrored. The strips overlap a little, and each holds
+    one colour only: with several, the lower ones show through as a line where the strips meet. */
 function Wide({ id, children }: { id: string; children: ReactNode }) {
   return (
     <g>
@@ -114,12 +115,14 @@ function BackdropArt({ kind }: { kind: Backdrop }) {
         <Wide id="tree-hill"><path d="M0 330 C90 300 310 300 400 330 V470 H0 Z" fill="var(--hill-near)" /></Wide>
         <path d="M168 340 C182 260 176 180 150 90 L250 90 C224 180 218 260 232 340 C250 356 150 356 168 340 Z" fill="var(--bark)" />
         <rect x="-800" y="-500" width="2000" height="501" fill="var(--leaf-dark)" />
-        <Wide id="tree-leaves">
+        <Wide id="tree-crown">
           <g fill="var(--leaf-dark)">
             <ellipse cx="200" cy="26" rx="250" ry="84" />
             <ellipse cx="40" cy="70" rx="86" ry="46" />
             <ellipse cx="360" cy="70" rx="86" ry="46" />
           </g>
+        </Wide>
+        <Wide id="tree-leaves">
           {LEAVES.map(([x, y, r]) => (
             <path key={`${x}-${y}`} d="M0 -10 C10 -12 14 0 0 12 L0 20 L0 12 C-14 0 -10 -12 0 -10 Z" transform={`translate(${x} ${y}) rotate(${r})`} fill="var(--leaf)" stroke="var(--leaf-dark)" strokeWidth="0.8" />
           ))}
@@ -132,12 +135,10 @@ function BackdropArt({ kind }: { kind: Backdrop }) {
       <g>
         <rect {...ROOM} fill="var(--mist)" />
         <circle cx="306" cy="78" r="26" fill="var(--sun)" opacity="0.8" />
-        <Wide id="hills">
-          <path d="M0 190 L56 120 L96 164 L150 84 L214 170 L262 116 L326 186 L368 146 L400 178 V470 H0 Z" fill="var(--hill-far)" />
-          <path d="M0 226 C60 196 110 232 168 206 C230 180 290 232 400 200 V470 H0 Z" fill="color-mix(in srgb, var(--mist) 75%, var(--hill-far))" />
-          <path d="M0 280 C50 236 104 250 150 274 C220 236 300 232 400 288 V470 H0 Z" fill="var(--hill-mid)" />
-          <path d="M0 316 C100 290 300 292 400 318 V470 H0 Z" fill="var(--hill-near)" />
-        </Wide>
+        <Wide id="hills-1"><path d="M0 190 L56 120 L96 164 L150 84 L214 170 L262 116 L326 186 L368 146 L400 178 V470 H0 Z" fill="var(--hill-far)" /></Wide>
+        <Wide id="hills-2"><path d="M0 226 C60 196 110 232 168 206 C230 180 290 232 400 200 V470 H0 Z" fill="color-mix(in srgb, var(--mist) 75%, var(--hill-far))" /></Wide>
+        <Wide id="hills-3"><path d="M0 280 C50 236 104 250 150 274 C220 236 300 232 400 288 V470 H0 Z" fill="var(--hill-mid)" /></Wide>
+        <Wide id="hills-4"><path d="M0 316 C100 290 300 292 400 318 V470 H0 Z" fill="var(--hill-near)" /></Wide>
       </g>
     );
   }

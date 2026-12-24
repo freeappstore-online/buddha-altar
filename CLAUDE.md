@@ -58,8 +58,9 @@ https://github.com/freeappstore-online/platform/blob/main/CONTRIBUTING.md#updati
 # Buddha Altar
 
 A quiet Buddhist altar for a phone: choose how the Buddha is shown, make offerings,
-pray, read a daily saying, sit with a timer. Everything is saved on the device
-(`web/src/lib/altar.ts`); there are no accounts.
+chant along with real recordings, turn a prayer wheel, move mala beads, sit with a
+timer, read a daily saying. Everything is saved on the device (`web/src/lib/altar.ts`);
+there are no accounts.
 
 Respect comes first; this is for people who practise.
 - No scores, streaks, merit counts, rankings, ads or paid offerings.
@@ -68,16 +69,36 @@ Respect comes first; this is for people who practise.
 - Options in `data/buddha.ts` are forms the traditions use. Add no novelty ones.
 - Traditions differ. Say which one a verse or custom belongs to.
 
+No screen scrolls the page. `Stage` gives the picture the height the controls leave;
+`Pages` turns long text a page at a time by measured height. Check new screens at phone
+sizes and at Huge text.
+
+The app updates itself when opened (`fas-capabilities/pwa.ts`), but never while someone
+is chanting or sitting: `setBusy` in `lib/rest.ts`.
+
 Sayings (`data/sayings.ts`) are word for word. Many "Buddha quotes" online are in no
 scripture, so add one only after reading it in the named translation:
 - Dhammapada, F. Max Muller, 1881: Project Gutenberg eBook 2017.
 - Sutta-Nipata, V. Fausboll, 1881: Sacred Books of the East 10,
   archive.sacred-texts.com/bud/sbe10.
 
-Prayers (`data/prayers.ts`): the originals are traditional. They were read in the
-Spirit Rock chant sheet and the Pittsburgh Buddhist Center Vandana book (Pali),
-Wikipedia (Four Great Vows, Nianfo, Om mani padme hum) and yowangdu.com (Tibetan
-refuge). The English is this app's own, except the Metta Sutta lines (Fausboll).
+Chants (`data/prayers.ts`, screen `Prayers.tsx`): the originals are traditional. The
+English is this app's own, except where a chant has a `credit` and in the Metta Sutta in
+English (Fausboll). Leave out practices that need an initiation. They were read in:
+- Pali with a `credit`: A Chanting Guide, dhammatalks.org (CC BY-NC 4.0). Other Pali:
+  Spirit Rock chant sheets, Pittsburgh Buddhist Center Vandana book.
+- Heart Sutra: D. K. Jordan, UCSD (Chinese, pinyin); Village Zendo and Sogenji sutra books
+  (Japanese reading). Its mantra in Sanskrit, Korean and Vietnamese: Wikipedia.
+- Great Compassion Mantra (Nilakantha Dharani), Four Great Vows, Nianfo, Namu Myoho Renge
+  Kyo, Om mani padme hum: Wikipedia.
+- Other Japanese: Soto texts at terebess.hu, Village Zendo. Other Chinese:
+  thedailyenlightenment.com, purelanders.com.
+- Tibetan: lotsawahouse.org, yowangdu.com.
 
-Pictures are drawn in code (`art/`). Sounds are calculated in `lib/samples.ts`; there
-are no recordings. Sound starts only from a tap.
+Recordings (`data/recordings.ts`) are real people chanting, streamed from the page that
+publishes them, so they need the internet. Add one only after reading its licence on its
+own page and matching its words to the chant; it is credited beside the words. Never pass
+a computer voice off as chanting.
+
+Pictures are drawn in code (`art/`); a `Wide` strip holds one colour only. Bells, beats
+and music are calculated in `lib/samples.ts`. Sound starts only from a tap.
