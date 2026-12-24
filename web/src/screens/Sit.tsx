@@ -43,7 +43,7 @@ export function Sit() {
             </div>
           </fieldset>
           <button type="button" className={PRIMARY} onClick={() => beginSitting(minutes)}>Begin with the bowl</button>
-          <p className="text-center text-sm text-muted">A singing bowl sounds at the start and at the end.</p>
+          <p className="text-center text-sm text-muted short:sr-only">A singing bowl sounds at the start and at the end.</p>
         </>
       )}
     </Stage>

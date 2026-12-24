@@ -97,6 +97,15 @@ export function woodenFish(): Float32Array {
   return normalise(body, 0.85);
 }
 
+/** One wooden bead touching the next. */
+export function beadClick(): Float32Array {
+  return ring(0.12, [
+    { hz: 1480, level: 1, fall: 0.05 },
+    { hz: 2310, level: 0.5, fall: 0.035 },
+    { hz: 3720, level: 0.2, fall: 0.02 },
+  ], 0.0012);
+}
+
 /** A softly plucked string (Karplus and Strong's method). */
 export function pluckedString(hz: number): Float32Array {
   const n = Math.floor(4 * RATE);

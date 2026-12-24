@@ -1,4 +1,5 @@
-import { RATE, atRate, hall, pluckedString, rain, singingBowl, templeBell, woodenFish } from "./samples";
+import { setBusy } from "./rest";
+import { RATE, atRate, beadClick, hall, pluckedString, rain, singingBowl, templeBell, woodenFish } from "./samples";
 
 // Plays the calculated sounds. Nothing here runs until the person taps
 // something, because phones only allow sound to start from a tap.
@@ -96,6 +97,22 @@ export function knock(level = 0.8): boolean {
   return r !== null;
 }
 
+export function clickBead(): void {
+  const r = start();
+  if (r) play(r, buffer(r.ctx, "bead", beadClick), 0.3, [r.out]);
+}
+
+/** The small bell that a wheel strikes as it comes round. */
+export function chime(): void {
+  const r = start();
+  if (r) play(r, buffer(r.ctx, "chime", () => singingBowl(587)), 0.16, [r.out, r.echo]);
+}
+
+/** Phones let sound start when a finger lifts, so a swipe calls this as it ends. */
+export function wakeSound(): void {
+  start();
+}
+
 // ---- Wooden fish, kept at a steady beat ----
 
 let beatTimer: number | undefined;
@@ -140,6 +157,7 @@ export function playMusic(kind: Music): void {
   if (kind === "off") return;
   const r = start();
   if (!r) return;
+  setBusy("music", true);
   const now = r.ctx.currentTime;
   r.music.gain.cancelScheduledValues(now);
   r.music.gain.setValueAtTime(0, now);
@@ -180,6 +198,7 @@ export function playMusic(kind: Music): void {
 }
 
 export function stopMusic(): void {
+  setBusy("music", false);
   window.clearInterval(musicTimer);
   musicTimer = undefined;
   if (!rig) return;

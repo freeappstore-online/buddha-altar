@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { setBusy } from "./rest";
 import { ringBowl } from "./sound";
 
 // A quiet sitting, timed by the clock so it stays right if the phone is busy.
@@ -13,6 +14,7 @@ const listeners = new Set<() => void>();
 
 function set(next: Sitting) {
   now = next;
+  setBusy("sitting", next.state === "sitting");
   for (const l of listeners) l();
 }
 

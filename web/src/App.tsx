@@ -4,9 +4,9 @@ import { type ReactNode, useEffect, useState } from "react";
 import { type Music, playMusic, setSound, soundOn, stopMusic } from "./lib/sound";
 import { Altar } from "./screens/Altar";
 import { MyBuddha } from "./screens/MyBuddha";
+import { Practice } from "./screens/Practice";
 import { Prayers } from "./screens/Prayers";
 import { Sayings } from "./screens/Sayings";
-import { Sit } from "./screens/Sit";
 import { Choice, Icon } from "./ui";
 
 export const fas = initApp({ appId: "buddha-altar" });
@@ -15,14 +15,17 @@ const NAV: NavItem[] = [
   { label: "Altar", href: "/", title: "Buddha Altar", icon: <Icon name="altar" /> },
   { label: "Buddha", href: "/buddha", title: "My Buddha — Buddha Altar", icon: <Icon name="buddha" /> },
   { label: "Chants", href: "/prayers", title: "Chants — Buddha Altar", icon: <Icon name="prayers" /> },
+  { label: "Practice", href: "/practice", title: "Practice — Buddha Altar", icon: <Icon name="practice" /> },
   { label: "Sayings", href: "/sayings", title: "Sayings — Buddha Altar", icon: <Icon name="sayings" /> },
-  { label: "Sit", href: "/sit", title: "Sit — Buddha Altar", icon: <Icon name="sit" /> },
 ];
 
-const SCREENS: Record<string, () => ReactNode> = { "/": Altar, "/buddha": MyBuddha, "/prayers": Prayers, "/sayings": Sayings, "/sit": Sit };
+const SCREENS: Record<string, () => ReactNode> = { "/": Altar, "/buddha": MyBuddha, "/prayers": Prayers, "/practice": Practice, "/sayings": Sayings };
+
+// Sitting had an address of its own before it moved under Practice.
+if (window.location.pathname === "/sit") window.history.replaceState(null, "", "/practice/sit");
 
 const ABOUT =
-  "A quiet altar to keep on your phone. Choose how your Buddha is shown, light a candle and incense, offer flowers and water, and pray. " +
+  "A quiet altar to keep on your phone. Choose how your Buddha is shown, light a candle and incense, offer flowers and water, chant, turn a prayer wheel, move the beads, and sit. " +
   "Your altar and your own prayer stay on this device. The pictures and sounds were made for this app; no recordings are used. " +
   "Sayings are quoted from F. Max Müller’s Dhammapada and V. Fausböll’s Sutta-Nipata (1881, public domain). " +
   "The verses in Chants are traditional, with plain English by this app. Buddhist traditions differ, so follow your own teacher or temple where they do. " +
@@ -40,7 +43,7 @@ export default function App() {
     // Tells the open screen too, so tapping its own tab goes back to its start.
     window.dispatchEvent(new PopStateEvent("popstate"));
   };
-  const Screen = SCREENS[path] ?? Altar;
+  const Screen = SCREENS[`/${path.split("/")[1] ?? ""}`] ?? Altar;
 
   return (
     <Shell

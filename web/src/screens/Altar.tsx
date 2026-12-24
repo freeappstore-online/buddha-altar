@@ -94,7 +94,7 @@ export function Altar() {
         />
       }
     >
-      <div className="flex min-h-[4.1rem] items-center justify-center gap-3">
+      <div className="flex min-h-[4.1rem] items-center huge:min-h-11 justify-center gap-3">
         <p role="status" className="text-center font-display leading-snug text-ink text-balance">
           {caption && <span key={caption} className="motion-safe:animate-sdk-fade-in">{caption}</span>}
           {!caption && <span className="text-muted">{o.flowers === "faded" ? "The flowers have faded, as all things do." : "Make an offering, or rest here a while."}</span>}
@@ -108,7 +108,7 @@ export function Altar() {
             type="button"
             onClick={item.act}
             aria-pressed={"on" in item ? item.on : undefined}
-            className="flex min-h-14 min-w-0 cursor-pointer touch-manipulation flex-col items-center justify-center gap-0.5 rounded-xl border border-line-strong bg-panel px-0.5 py-1 text-center text-xs font-semibold text-ink hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:bg-accent-soft aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent-deep"
+            className="flex min-h-14 huge:min-h-11 min-w-0 cursor-pointer touch-manipulation flex-col items-center justify-center gap-0.5 rounded-xl border border-line-strong bg-panel px-0.5 py-1 text-center text-xs font-semibold text-ink hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:bg-accent-soft aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent-deep"
           >
             <Icon name={item.icon} />
             {item.label}

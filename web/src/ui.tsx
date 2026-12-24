@@ -43,7 +43,7 @@ export function Stage({ title, scene, children }: { title: string; scene: ReactN
   return (
     <div className="mx-auto flex h-full w-full max-w-2xl flex-col gap-2 wide:max-w-6xl wide:flex-row wide:gap-6">
       <ScreenTitle>{title}</ScreenTitle>
-      <div className="relative min-h-40 min-w-0 flex-1 overflow-hidden rounded-2xl">{scene}</div>
+      <div className="relative min-h-[8rem] min-w-0 flex-1 overflow-hidden rounded-2xl huge:min-h-[120px]">{scene}</div>
       <div className="flex shrink-0 flex-col gap-2 wide:w-[47%] wide:justify-center">{children}</div>
     </div>
   );
@@ -69,12 +69,14 @@ type BarProps = { page: number; count: number; onStep: (by: 1 | -1) => void; wha
 
 /** Previous and next at the thumbs, with room for two tools beside the page number. */
 export function PagerBar({ page, count, onStep, what, left, right }: BarProps) {
-  const arrow = `${BUTTON} w-14 shrink-0 px-0 disabled:cursor-default disabled:opacity-35`;
+  // One page needs no arrows, but tools beside them keep their places.
+  if (count < 2 && !left && !right) return null;
+  const arrow = `${count < 2 ? "invisible" : ""} ${BUTTON} w-14 shrink-0 px-0 disabled:cursor-default disabled:opacity-35`;
   return (
     <div className="flex shrink-0 items-center justify-between gap-2">
       <button type="button" className={arrow} disabled={page === 0} aria-label={`Previous ${what}`} onClick={() => onStep(-1)}><Icon name="back" /></button>
       {left}
-      <p role="status" className="min-w-0 text-center text-sm text-muted tabular-nums">{count > 1 ? `${page + 1} of ${count}` : ""}</p>
+      <p role="status" className="min-w-0 text-center text-sm whitespace-nowrap text-muted tabular-nums">{count > 1 ? `${page + 1} of ${count}` : ""}</p>
       {right}
       <button type="button" className={arrow} disabled={page >= count - 1} aria-label={`Next ${what}`} onClick={() => onStep(1)}><Icon name="next" /></button>
     </div>
@@ -156,6 +158,8 @@ const PATHS = {
   prayers: "M12 20.500C9 18 7.5 16 7.5 13.500V8.500L11 3.500c.6-.8 1-.4 1 .4v16.600c3-2.5 4.5-4.5 4.5-7V8.500L13 3.500c-.6-.8-1-.4-1 .4M7.5 16L4 19M16.5 16L20 19",
   sayings: "M12 6C10 4.5 7 4 3.5 4.500V19c3.5-.5 6.5 0 8.5 1.500c2-1.5 5-2 8.5-1.500V4.500C17 4 14 4.5 12 6ZM12 6v14.5",
   sit: "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18ZM12 7.500V12l3 2",
+  practice: "M7.500 8.500h9v7h-9ZM9 8.500L12 4.500l3 4M12 4.500V3M12 15.500V21.500M16.500 11c2.500-.5 4-.5 4.500 1M21 12a1 1 0 1 0 0 2a1 1 0 0 0 0-2Z",
+  phone: "M8.500 4.500h7v15h-7ZM11 17h2M5 8c-1.300 2.500-1.300 5.500 0 8M19 8c1.300 2.500 1.300 5.500 0 8",
   candle: "M9 21h6M9.5 21V11h5v10M12 11V9M12 2.500c2 2.3 2 4.5 0 6.500c-2-2-2-4.2 0-6.500Z",
   incense: "M5 16h14c-.5 3-3 5-7 5s-6.5-2-7-5ZM9 16V9.500M12 16V7.500M15 16V9.500M12 5.500c-1.5-1.2 1.5-2 0-3.5",
   flower: "M12 20C8.5 18 7 14.5 8 10c1.5.3 3 1.2 4 3c1-1.8 2.5-2.7 4-3c1 4.5-.5 8-4 10ZM9 10.500C9 8 10 6 12 4c2 2 3 4 3 6.500M8 13c-2-.8-3.7-.7-5 0c1 4 4 7 9 7c5 0 8-3 9-7c-1.3-.7-3-.8-5 0",

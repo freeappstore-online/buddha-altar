@@ -7,6 +7,14 @@
   @media (min-width: 1024px), (orientation: landscape) and (max-height: 540px) { @slot; }
 }
 
+/* A phone held sideways, where height is tightest. */
+@custom-variant short {
+  @media (orientation: landscape) and (max-height: 540px) { @slot; }
+}
+
+/* The largest text size, where space is tightest. */
+@custom-variant huge (&:where([data-text="xxl"] *));
+
 @theme inline {
   --color-paper: var(--paper);
   --color-paper-deep: var(--paper-deep, var(--paper));
