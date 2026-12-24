@@ -2,6 +2,11 @@
 @source "../node_modules/@freeappstore/sdk/dist";
 @source "../../node_modules/@freeappstore/sdk/dist";
 
+/* Side by side on a computer, and on a phone held sideways. */
+@custom-variant wide {
+  @media (min-width: 1024px), (orientation: landscape) and (max-height: 540px) { @slot; }
+}
+
 @theme inline {
   --color-paper: var(--paper);
   --color-paper-deep: var(--paper-deep, var(--paper));
@@ -317,3 +322,7 @@ html { overflow-wrap: anywhere; }
 body { padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
 img, video, canvas { max-width: 100%; }
 }
+
+/* The body already leaves room for the notch, so the frame is shorter by that much.
+   Without this an installed app would scroll by the height of the notch. */
+[data-fas-bottom-nav-frame] { min-height: calc(100dvh - env(safe-area-inset-top, 0px)); }

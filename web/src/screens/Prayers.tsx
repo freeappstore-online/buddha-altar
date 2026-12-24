@@ -1,30 +1,124 @@
 import { useToast } from "@freeappstore/sdk/ui";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { GROUPS, type Prayer } from "../data/prayers";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { GROUPS, type Group, type Prayer } from "../data/prayers";
 import { change, useAltar } from "../lib/altar";
 import { keepBeat, ringBell, soundOn, stopBeat } from "../lib/sound";
-import { BUTTON, Choice, Icon, ScreenTitle } from "../ui";
+import { BUTTON, Icon, Pages, ScreenTitle } from "../ui";
 
+// Three steps, each one screen high: the traditions, the chants of one, and the chant itself.
+// The step is kept in the address, so the phone's own Back works.
+
+const OWN = "own";
 const SPEEDS = [
-  { value: 40, label: "Slow" },
-  { value: 60, label: "Steady" },
-  { value: 84, label: "Quick" },
+  { rate: 0, label: "Off" },
+  { rate: 40, label: "Slow" },
+  { rate: 60, label: "Steady" },
+  { rate: 84, label: "Quick" },
 ];
 
-export function Prayers() {
-  const { prayer } = useAltar();
-  const toast = useToast();
-  const [speed, setSpeed] = useState(60);
-  const [beating, setBeating] = useState(false);
-  const warned = useRef(false);
+const place = () => new URLSearchParams(window.location.search).get("open") ?? "";
 
-  // The beat stops when the person leaves this screen or puts the phone away.
+export function Prayers() {
+  const [open, setOpen] = useState(place);
+  useEffect(() => {
+    const sync = () => setOpen(place());
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+  }, []);
+  const go = (to: string) => {
+    window.history.pushState(null, "", to ? `/prayers?open=${encodeURIComponent(to)}` : "/prayers");
+    setOpen(to);
+  };
+
+  const group = GROUPS.find((g) => g.title === open || g.prayers.some((p) => p.id === open));
+  const prayer = group?.prayers.find((p) => p.id === open);
+
+  if (open === OWN) return <OwnPrayer onBack={() => go("")} />;
+  if (group && prayer) return <Reader key={prayer.id} prayer={prayer} onBack={() => go(group.title)} />;
+  if (group) return <ChantList key={group.title} group={group} onOpen={go} onBack={() => go("")} />;
+  return <Traditions onOpen={go} />;
+}
+
+function Screen({ title, onBack, children }: { title: string; onBack?: () => void; children: ReactNode }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (onBack) heading.current?.focus();
+    // Only when the step opens, so reading is not interrupted.
+  }, []);
+  return (
+    <div className="mx-auto flex h-full w-full max-w-2xl flex-col gap-2">
+      {onBack ? (
+        <div className="flex shrink-0 items-center gap-2">
+          <button type="button" className={`${BUTTON} w-11 shrink-0 px-0`} aria-label="Back" onClick={onBack}><Icon name="back" /></button>
+          <h1 ref={heading} tabIndex={-1} data-fas-page-heading="" className="line-clamp-2 min-w-0 flex-1 text-lg leading-tight text-ink outline-none">{title}</h1>
+        </div>
+      ) : <ScreenTitle>{title}</ScreenTitle>}
+      {children}
+    </div>
+  );
+}
+
+const ROW = `${BUTTON} w-full justify-between px-4 text-left`;
+
+function Traditions({ onOpen }: { onOpen: (id: string) => void }) {
+  const items = useMemo(
+    () => [
+      ...GROUPS.map((g) => ({
+        key: g.title,
+        node: <button type="button" className={ROW} onClick={() => onOpen(g.title)}><span>{g.title}</span><span className="text-sm font-normal text-muted">{g.prayers.length}</span></button>,
+      })),
+      { key: OWN, node: <button type="button" className={ROW} onClick={() => onOpen(OWN)}><span>Your own prayer</span><Icon name="next" size={18} /></button> },
+    ],
+    [],
+  );
+  return <Screen title="Chants"><Pages items={items} what="page" /></Screen>;
+}
+
+function ChantList({ group, onOpen, onBack }: { group: Group; onOpen: (id: string) => void; onBack: () => void }) {
+  const items = useMemo(
+    () => group.prayers.map((p) => ({
+      key: p.id,
+      node: <button type="button" className={ROW} onClick={() => onOpen(p.id)}><span>{p.title}</span><Icon name="next" size={18} /></button>,
+    })),
+    [group],
+  );
+  return <Screen title={group.title} onBack={onBack}><Pages items={items} what="page" /></Screen>;
+}
+
+function Reader({ prayer, onBack }: { prayer: Prayer; onBack: () => void }) {
+  const items = useMemo(
+    () => [
+      { key: "about", node: <p className="text-sm leading-snug text-muted">{prayer.about}</p> },
+      ...prayer.lines.map((l, i) => ({
+        key: String(i),
+        node: (
+          <>
+            {l.original && <p lang={prayer.lang} className="text-lg leading-snug text-ink">{l.original}</p>}
+            {l.spoken && <p lang={prayer.spokenLang} className="leading-snug text-ink">{l.spoken}</p>}
+            {l.english && <p className={l.original ? "text-sm leading-snug text-muted" : "leading-relaxed text-ink"}>{l.english}</p>}
+          </>
+        ),
+      })),
+    ],
+    [prayer],
+  );
+  return (
+    <Screen title={prayer.title} onBack={onBack}>
+      <Pages items={items} what="page" left={<WoodenFish />} right={<Bell />} />
+    </Screen>
+  );
+}
+
+/** Each tap goes on to the next speed, and then to silence. */
+function WoodenFish() {
+  const toast = useToast();
+  const [speed, setSpeed] = useState(0);
+  // The beat stops when the person leaves the chant or puts the phone away.
   useEffect(() => {
     const hide = () => {
-      if (document.visibilityState === "hidden") {
-        stopBeat();
-        setBeating(false);
-      }
+      if (document.visibilityState !== "hidden") return;
+      stopBeat();
+      setSpeed(0);
     };
     document.addEventListener("visibilitychange", hide);
     return () => {
@@ -32,110 +126,55 @@ export function Prayers() {
       stopBeat();
     };
   }, []);
-
-  const needSound = useCallback(() => {
-    if (soundOn()) return false;
-    toast.show("Sound is off. You can turn it on in Settings.", { variant: "info" });
-    return true;
-  }, [toast]);
-
-  const toggleBeat = () => {
-    if (beating) {
-      stopBeat();
-      setBeating(false);
-    } else if (!needSound()) {
-      keepBeat(speed);
-      setBeating(true);
+  const tap = () => {
+    const next = (speed + 1) % SPEEDS.length;
+    if (next && !soundOn()) {
+      toast.show("Sound is off. You can turn it on in Settings.", { variant: "info" });
+      return;
     }
+    if (next) keepBeat(SPEEDS[next]!.rate);
+    else stopBeat();
+    setSpeed(next);
   };
-  const bell = () => {
-    if (!needSound()) ringBell();
+  return (
+    <button type="button" aria-label={`Wooden fish beat: ${SPEEDS[speed]!.label}`} onClick={tap} className={`${BUTTON} w-16 flex-col gap-0 px-0 py-1 text-xs ${speed ? "border-accent bg-accent-soft text-accent-deep" : ""}`}>
+      <Icon name="fish" size={20} />{speed ? SPEEDS[speed]!.label : "Beat"}
+    </button>
+  );
+}
+
+function Bell() {
+  const toast = useToast();
+  const tap = () => {
+    if (!ringBell()) toast.show(soundOn() ? "This phone couldn’t play the sound." : "Sound is off. You can turn it on in Settings.", { variant: "info" });
   };
+  return (
+    <button type="button" onClick={tap} className={`${BUTTON} w-16 flex-col gap-0 px-0 py-1 text-xs`}>
+      <Icon name="bell" size={20} />Bell
+    </button>
+  );
+}
+
+function OwnPrayer({ onBack }: { onBack: () => void }) {
+  const { prayer } = useAltar();
+  const toast = useToast();
+  const warned = useRef(false);
   const write = (text: string) => {
     const saved = change({ prayer: text });
     if (!saved && !warned.current) toast.show("This phone didn’t save your prayer. Copy it somewhere safe.", { variant: "error" });
     warned.current = !saved;
   };
-
-  const instruments = (
-    <div className="flex flex-wrap gap-2">
-      <button type="button" className={BUTTON} aria-pressed={beating} onClick={toggleBeat}>
-        <Icon name="fish" /> {beating ? "Stop the wooden fish" : "Wooden fish"}
-      </button>
-      <button type="button" className={BUTTON} onClick={bell}>
-        <Icon name="bell" /> Bell
-      </button>
-    </div>
-  );
-
   return (
-    <div className="mx-auto grid w-full max-w-2xl gap-6">
-      <ScreenTitle>Prayers</ScreenTitle>
-      <section aria-label="Keeping time" className="grid gap-3">
-        {instruments}
-        <Choice
-          legend="Beat of the wooden fish"
-          name="speed"
-          value={speed}
-          options={SPEEDS}
-          onChange={(v) => {
-            setSpeed(v);
-            if (beating) keepBeat(v);
-          }}
-        />
-      </section>
-
-      {GROUPS.map((g) => (
-        <section key={g.title} className="grid gap-2">
-          <h2 className="text-lg text-ink">{g.title}</h2>
-          {g.prayers.map((p) => (
-            <PrayerCard key={p.id} prayer={p} instruments={instruments} />
-          ))}
-        </section>
-      ))}
-
-      <section className="grid gap-2">
-        <h2 className="text-lg text-ink"><label htmlFor="own">Your own prayer</label></h2>
-        <textarea
-          id="own"
-          rows={5}
-          maxLength={4000}
-          value={prayer}
-          onChange={(e) => write(e.target.value)}
-          aria-describedby="own-note"
-          className="w-full rounded-xl border border-line-strong bg-panel p-3 leading-relaxed text-ink focus-visible:outline-2 focus-visible:outline-accent"
-        />
-        <p id="own-note" className="text-sm text-muted">It stays on this phone, and a folded slip appears on your altar.</p>
-      </section>
-    </div>
-  );
-}
-
-function PrayerCard({ prayer, instruments }: { prayer: Prayer; instruments: React.ReactNode }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <details className="group rounded-xl border border-line bg-panel" onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-2 font-semibold text-ink focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
-        {prayer.title}
-        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-muted transition-transform group-open:rotate-180">
-          <path d="M6 9l6 6 6-6" />
-        </svg>
-      </summary>
-      {open && (
-        <div className="grid gap-4 px-4 pb-4">
-          <p className="text-sm text-muted">{prayer.about}</p>
-          <ol className="grid gap-4">
-            {prayer.lines.map((l) => (
-              <li key={l.original + l.english}>
-                {l.original && <p lang={prayer.lang} className="text-lg leading-relaxed text-ink">{l.original}</p>}
-                {l.spoken && <p lang={prayer.spokenLang} className="text-ink">{l.spoken}</p>}
-                <p className={l.original ? "text-sm text-muted" : "leading-relaxed text-ink"}>{l.english}</p>
-              </li>
-            ))}
-          </ol>
-          {instruments}
-        </div>
-      )}
-    </details>
+    <Screen title="Your own prayer" onBack={onBack}>
+      <textarea
+        maxLength={4000}
+        value={prayer}
+        onChange={(e) => write(e.target.value)}
+        aria-label="Your own prayer"
+        aria-describedby="own-note"
+        className="min-h-32 w-full flex-1 resize-none rounded-xl border border-line-strong bg-panel p-3 leading-relaxed text-ink focus-visible:outline-2 focus-visible:outline-accent"
+      />
+      <p id="own-note" className="shrink-0 text-sm text-muted">It stays on this phone, and a folded slip appears on your altar.</p>
+    </Screen>
   );
 }

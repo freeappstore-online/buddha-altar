@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Backdrop, Buddha, Flower } from "../data/buddha";
 import { BuddhaFigure } from "./BuddhaFigure";
 
@@ -15,6 +16,8 @@ export type Offerings = {
 type Props = { buddha: Buddha; offerings: Offerings; label: string; bowing?: boolean; className?: string };
 
 // The Buddha sits highest and in the centre; every offering is placed below.
+// The room is drawn well past the 400 by 470 frame on all sides, so the picture
+// fills a space of any shape while the altar itself is always shown whole.
 export function AltarScene({ buddha, offerings, label, bowing = false, className }: Props) {
   const o = offerings;
   return (
@@ -44,7 +47,7 @@ export function AltarScene({ buddha, offerings, label, bowing = false, className
       </defs>
 
       <BackdropArt kind={buddha.backdrop} />
-      {o.candles && <rect width="400" height="470" fill="var(--flame-soft)" opacity="0.07" />}
+      {o.candles && <rect {...ROOM} fill="var(--flame-soft)" opacity="0.07" />}
 
       {/* Raised stand for the Buddha */}
       <path d="M62 330 H338 L346 344 H54 Z" fill="url(#wood)" />
@@ -57,11 +60,12 @@ export function AltarScene({ buddha, offerings, label, bowing = false, className
       </g>
 
       {/* Offering table */}
-      <path d="M26 392 H374 L400 420 H0 Z" fill="var(--wood-light)" />
-      <path d="M0 420 H400 V432 H0 Z" fill="var(--wood-dark)" />
-      <path d="M0 432 H400 V470 H0 Z" fill="url(#cloth)" />
-      <path d="M0 440 H400" stroke="var(--gilt)" strokeWidth="1.6" opacity="0.7" />
-      {[40, 120, 200, 280, 360].map((x) => (
+      <path d="M-800 396 H1200 V420 H-800 Z" fill="var(--wood-light)" />
+      <path d="M-800 420 H1200 V432 H-800 Z" fill="var(--wood-dark)" />
+      <path d="M-800 432 H1200 V470 H-800 Z" fill="url(#cloth)" />
+      <path d="M-800 469 H1200 V1000 H-800 Z" fill="var(--cloth-dark)" />
+      <path d="M-800 440 H1200" stroke="var(--gilt)" strokeWidth="1.6" opacity="0.7" />
+      {Array.from({ length: 25 }, (_, i) => 40 + 80 * (i - 10)).map((x) => (
         <path key={x} d={`M${x} 447 c-5 3 -9 6 -9 10 c5 1 7 -1 9 -4 c2 3 4 5 9 4 c0 -4 -4 -7 -9 -10 Z`} fill="var(--gilt)" opacity="0.6" />
       ))}
 
@@ -80,8 +84,24 @@ export function AltarScene({ buddha, offerings, label, bowing = false, className
       )}
 
       {/* The room dims while bowing. */}
-      <rect width="400" height="470" fill="var(--night-deep)" opacity={bowing ? 0.4 : 0} className="transition-opacity duration-1000" />
+      <rect {...ROOM} fill="var(--night-deep)" opacity={bowing ? 0.4 : 0} className="transition-opacity duration-1000" />
     </svg>
+  );
+}
+
+const ROOM = { x: -800, y: -500, width: 2000, height: 1500 };
+
+/** Repeats a strip of the room to both sides, mirrored so the edges meet. */
+function Wide({ id, children }: { id: string; children: ReactNode }) {
+  return (
+    <g>
+      <clipPath id={`${id}-clip`}><rect width="400" height="470" /></clipPath>
+      <g id={id} clipPath={`url(#${id}-clip)`}>{children}</g>
+      <use href={`#${id}`} transform="scale(-1 1)" />
+      <use href={`#${id}`} transform="translate(800 0) scale(-1 1)" />
+      <use href={`#${id}`} transform="translate(-800 0)" />
+      <use href={`#${id}`} transform="translate(800 0)" />
+    </g>
   );
 }
 
@@ -89,64 +109,73 @@ function BackdropArt({ kind }: { kind: Backdrop }) {
   if (kind === "tree") {
     return (
       <g>
-        <rect width="400" height="470" fill="var(--sky-warm)" />
+        <rect {...ROOM} fill="var(--sky-warm)" />
         <circle cx="200" cy="130" r="170" fill="var(--sky-glow)" opacity="0.6" />
-        <path d="M0 330 C90 300 310 300 400 330 V470 H0 Z" fill="var(--hill-near)" />
+        <Wide id="tree-hill"><path d="M0 330 C90 300 310 300 400 330 V470 H0 Z" fill="var(--hill-near)" /></Wide>
         <path d="M168 340 C182 260 176 180 150 90 L250 90 C224 180 218 260 232 340 C250 356 150 356 168 340 Z" fill="var(--bark)" />
-        <g fill="var(--leaf-dark)">
-          <ellipse cx="200" cy="26" rx="250" ry="84" />
-          <ellipse cx="40" cy="70" rx="86" ry="46" />
-          <ellipse cx="360" cy="70" rx="86" ry="46" />
-        </g>
-        {LEAVES.map(([x, y, r]) => (
-          <path key={`${x}-${y}`} d="M0 -10 C10 -12 14 0 0 12 L0 20 L0 12 C-14 0 -10 -12 0 -10 Z" transform={`translate(${x} ${y}) rotate(${r})`} fill="var(--leaf)" stroke="var(--leaf-dark)" strokeWidth="0.8" />
-        ))}
+        <rect x="-800" y="-500" width="2000" height="501" fill="var(--leaf-dark)" />
+        <Wide id="tree-leaves">
+          <g fill="var(--leaf-dark)">
+            <ellipse cx="200" cy="26" rx="250" ry="84" />
+            <ellipse cx="40" cy="70" rx="86" ry="46" />
+            <ellipse cx="360" cy="70" rx="86" ry="46" />
+          </g>
+          {LEAVES.map(([x, y, r]) => (
+            <path key={`${x}-${y}`} d="M0 -10 C10 -12 14 0 0 12 L0 20 L0 12 C-14 0 -10 -12 0 -10 Z" transform={`translate(${x} ${y}) rotate(${r})`} fill="var(--leaf)" stroke="var(--leaf-dark)" strokeWidth="0.8" />
+          ))}
+        </Wide>
       </g>
     );
   }
   if (kind === "mountain") {
     return (
       <g>
-        <rect width="400" height="470" fill="var(--mist)" />
+        <rect {...ROOM} fill="var(--mist)" />
         <circle cx="306" cy="78" r="26" fill="var(--sun)" opacity="0.8" />
-        <path d="M0 190 L56 120 L96 164 L150 84 L214 170 L262 116 L326 186 L368 146 L400 178 V470 H0 Z" fill="var(--hill-far)" />
-        <path d="M0 226 C60 196 110 232 168 206 C230 180 290 232 400 200 V470 H0 Z" fill="var(--mist)" opacity="0.75" />
-        <path d="M0 280 C50 236 104 250 150 274 C220 236 300 232 400 288 V470 H0 Z" fill="var(--hill-mid)" />
-        <path d="M0 316 C100 290 300 292 400 318 V470 H0 Z" fill="var(--hill-near)" />
+        <Wide id="hills">
+          <path d="M0 190 L56 120 L96 164 L150 84 L214 170 L262 116 L326 186 L368 146 L400 178 V470 H0 Z" fill="var(--hill-far)" />
+          <path d="M0 226 C60 196 110 232 168 206 C230 180 290 232 400 200 V470 H0 Z" fill="var(--mist)" opacity="0.75" />
+          <path d="M0 280 C50 236 104 250 150 274 C220 236 300 232 400 288 V470 H0 Z" fill="var(--hill-mid)" />
+          <path d="M0 316 C100 290 300 292 400 318 V470 H0 Z" fill="var(--hill-near)" />
+        </Wide>
       </g>
     );
   }
   if (kind === "night") {
     return (
       <g>
-        <rect width="400" height="470" fill="var(--night)" />
+        <rect {...ROOM} fill="var(--night)" />
         <circle cx="200" cy="124" r="118" fill="var(--moon)" opacity="0.14" />
         <circle cx="200" cy="124" r="92" fill="var(--moon)" opacity="0.92" />
-        {STARS.map(([x, y, r]) => (
-          <circle key={`${x}-${y}`} cx={x} cy={y} r={r} fill="var(--moon)" opacity="0.8" />
-        ))}
-        <path d="M0 300 C70 256 130 276 190 290 C260 262 330 250 400 296 V470 H0 Z" fill="var(--night-hill)" />
+        <Wide id="night-sky">
+          {STARS.map(([x, y, r]) => (
+            <circle key={`${x}-${y}`} cx={x} cy={y} r={r} fill="var(--moon)" opacity="0.8" />
+          ))}
+          <path d="M0 300 C70 256 130 276 190 290 C260 262 330 250 400 296 V470 H0 Z" fill="var(--night-hill)" />
+        </Wide>
       </g>
     );
   }
   return (
     <g>
-      <rect width="400" height="470" fill="var(--wall)" />
+      <rect {...ROOM} fill="var(--wall)" />
       <circle cx="200" cy="140" r="190" fill="var(--wall-glow)" opacity="0.55" />
-      {/* Lattice panels */}
-      <g stroke="var(--wall-line)" strokeWidth="2" fill="none" opacity="0.55">
-        {[52, 74, 96].map((x) => <path key={x} d={`M${x} 46 V340 M${400 - x} 46 V340`} />)}
-        {[80, 130, 180, 230, 280].map((y) => <path key={y} d={`M36 ${y} H112 M288 ${y} H364`} />)}
-      </g>
-      <path d="M0 0 H400 V30 H0 Z" fill="var(--wood-dark)" />
-      <path d="M0 30 H400 V37 H0 Z" fill="var(--gilt)" opacity="0.8" />
-      {[4, 368].map((x) => (
-        <g key={x}>
-          <rect x={x} y="37" width="28" height="360" fill="var(--pillar)" />
-          <rect x={x + 5} y="37" width="4" height="360" fill="var(--pillar-light)" opacity="0.6" />
-          <rect x={x - 3} y="37" width="34" height="9" fill="var(--gilt)" opacity="0.8" />
+      <Wide id="hall">
+        {/* Lattice panels */}
+        <g stroke="var(--wall-line)" strokeWidth="2" fill="none" opacity="0.55">
+          {[52, 74, 96].map((x) => <path key={x} d={`M${x} 46 V340 M${400 - x} 46 V340`} />)}
+          {[80, 130, 180, 230, 280].map((y) => <path key={y} d={`M36 ${y} H112 M288 ${y} H364`} />)}
         </g>
-      ))}
+        {[4, 368].map((x) => (
+          <g key={x}>
+            <rect x={x} y="37" width="28" height="360" fill="var(--pillar)" />
+            <rect x={x + 5} y="37" width="4" height="360" fill="var(--pillar-light)" opacity="0.6" />
+            <rect x={x - 3} y="37" width="34" height="9" fill="var(--gilt)" opacity="0.8" />
+          </g>
+        ))}
+      </Wide>
+      <path d="M-800 -500 H1200 V30 H-800 Z" fill="var(--wood-dark)" />
+      <path d="M-800 30 H1200 V37 H-800 Z" fill="var(--gilt)" opacity="0.8" />
     </g>
   );
 }

@@ -1,4 +1,4 @@
-import { useSetting, useToast } from "@freeappstore/sdk/ui";
+import { Modal, useSetting, useToast } from "@freeappstore/sdk/ui";
 import { useEffect, useState } from "react";
 import { AltarScene, type Offerings } from "../art/AltarScene";
 import { describeBuddha } from "../data/buddha";
@@ -7,7 +7,7 @@ import { noteFor, sayingFor, sayingId, translator } from "../data/sayings";
 import { type Altar as AltarState, change, offeringsAt, useAltar } from "../lib/altar";
 import { useNow } from "../lib/now";
 import { knock, ringBell, soundOn } from "../lib/sound";
-import { Icon, ScreenTitle } from "../ui";
+import { BUTTON, Icon, Stage } from "../ui";
 
 const BOW_MS = 5000;
 
@@ -31,6 +31,7 @@ export function Altar() {
   const [incenseMinutes] = useSetting<number>("incenseMinutes");
   const [caption, setCaption] = useState("");
   const [bow, setBow] = useState<number | null>(null);
+  const [reading, setReading] = useState(false);
   const o = offeringsAt(altar, Math.max(now, altar.incenseAt ?? 0, altar.flowersAt ?? 0, altar.candlesAt ?? 0, altar.waterAt ?? 0, altar.fruitAt ?? 0));
   const saying = sayingFor(new Date(now));
 
@@ -48,6 +49,13 @@ export function Altar() {
     }, BOW_MS);
     return () => window.clearTimeout(t);
   }, [bow]);
+
+  // A verse stays long enough to read slowly, then the line goes back to rest.
+  useEffect(() => {
+    if (!caption || bow !== null) return;
+    const t = window.setTimeout(() => setCaption(""), 12_000);
+    return () => window.clearTimeout(t);
+  }, [caption, bow]);
 
   const save = (patch: Partial<AltarState>, words: string) => {
     if (!change(patch)) toast.show("This phone didn’t save the altar. Private browsing or full storage can cause that.", { variant: "error" });
@@ -74,41 +82,44 @@ export function Altar() {
   ] as const;
 
   return (
-    <div className="mx-auto grid w-full max-w-sm gap-4 lg:max-w-4xl lg:grid-cols-2 lg:items-start lg:gap-8">
-      <ScreenTitle>Altar</ScreenTitle>
-      <AltarScene
-        buddha={altar.buddha}
-        offerings={o}
-        bowing={bow !== null}
-        label={`${describeBuddha(altar.buddha)}. ${describeAltar(o)}`}
-        className="mx-auto max-h-[52svh] w-full rounded-2xl lg:max-h-[78svh]"
-      />
-      <div className="grid gap-4">
-        <p role="status" className="flex min-h-14 items-center justify-center text-center font-display text-ink text-balance">
+    <Stage
+      title="Altar"
+      scene={
+        <AltarScene
+          buddha={altar.buddha}
+          offerings={o}
+          bowing={bow !== null}
+          label={`${describeBuddha(altar.buddha)}. ${describeAltar(o)}`}
+          className="absolute inset-0 size-full"
+        />
+      }
+    >
+      <div className="flex min-h-[4.1rem] items-center justify-center gap-3">
+        <p role="status" className="text-center font-display leading-snug text-ink text-balance">
           {caption && <span key={caption} className="motion-safe:animate-sdk-fade-in">{caption}</span>}
           {!caption && <span className="text-muted">{o.flowers === "faded" ? "The flowers have faded, as all things do." : "Make an offering, or rest here a while."}</span>}
         </p>
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(4.75rem,1fr))] gap-1.5" role="group" aria-label="Offerings and sounds">
-          {items.map((item) => (
-            <button
-              key={item.icon}
-              type="button"
-              onClick={item.act}
-              aria-pressed={"on" in item ? item.on : undefined}
-              className="flex min-h-16 cursor-pointer touch-manipulation flex-col items-center justify-center gap-1 rounded-xl border border-line-strong bg-panel px-1 py-2 text-xs font-semibold text-ink hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:bg-accent-soft aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent-deep"
-            >
-              <Icon name={item.icon} />
-              {item.label}
-            </button>
-          ))}
-        </div>
-        <section aria-labelledby="today" className="rounded-2xl border border-line bg-panel p-4">
-          <h2 id="today" className="text-sm text-muted">Today’s saying</h2>
-          <blockquote className="mt-2 leading-relaxed text-ink">{saying.text}</blockquote>
-          <p className="mt-2 text-sm text-muted">{sayingId(saying)}, {translator(saying)}</p>
-          {noteFor(saying) && <p className="mt-1 text-sm text-muted">{noteFor(saying)}</p>}
-        </section>
+        {!caption && <button type="button" className={`${BUTTON} shrink-0 px-3 text-sm`} aria-haspopup="dialog" onClick={() => setReading(true)}>Today’s saying</button>}
       </div>
-    </div>
+      <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Offerings and sounds">
+        {items.map((item) => (
+          <button
+            key={item.icon}
+            type="button"
+            onClick={item.act}
+            aria-pressed={"on" in item ? item.on : undefined}
+            className="flex min-h-14 min-w-0 cursor-pointer touch-manipulation flex-col items-center justify-center gap-0.5 rounded-xl border border-line-strong bg-panel px-0.5 py-1 text-center text-xs font-semibold text-ink hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:bg-accent-soft aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent-deep"
+          >
+            <Icon name={item.icon} />
+            {item.label}
+          </button>
+        ))}
+      </div>
+      <Modal open={reading} onClose={() => setReading(false)} title="Today’s saying">
+        <blockquote className="font-display text-xl leading-relaxed text-ink text-pretty">{saying.text}</blockquote>
+        <p className="mt-3 text-sm text-muted">{sayingId(saying)}, {translator(saying)}</p>
+        {noteFor(saying) && <p className="mt-1 text-sm text-muted">{noteFor(saying)}</p>}
+      </Modal>
+    </Stage>
   );
 }

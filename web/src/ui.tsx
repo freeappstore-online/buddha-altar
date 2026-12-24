@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type PointerEvent, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 
 // Class strings shared by the screens, on the app's colour tokens.
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
@@ -38,7 +38,119 @@ export function ScreenTitle({ children }: { children: ReactNode }) {
   return <h1 className="sr-only" tabIndex={-1} data-fas-page-heading="">{children}</h1>;
 }
 
+/** The picture takes whatever height the controls leave, so the screen always fits. */
+export function Stage({ title, scene, children }: { title: string; scene: ReactNode; children: ReactNode }) {
+  return (
+    <div className="mx-auto flex h-full w-full max-w-2xl flex-col gap-2 wide:max-w-6xl wide:flex-row wide:gap-6">
+      <ScreenTitle>{title}</ScreenTitle>
+      <div className="relative min-h-40 min-w-0 flex-1 overflow-hidden rounded-2xl">{scene}</div>
+      <div className="flex shrink-0 flex-col gap-2 wide:w-[47%] wide:justify-center">{children}</div>
+    </div>
+  );
+}
+
+/** Turns sideways swipes into steps. Up and down stay with the browser. */
+export function useSwipe(step: (by: 1 | -1) => void) {
+  const from = useRef<{ x: number; y: number } | null>(null);
+  return {
+    onPointerDown: (e: PointerEvent) => { from.current = { x: e.clientX, y: e.clientY }; },
+    onPointerCancel: () => { from.current = null; },
+    onPointerUp: (e: PointerEvent) => {
+      const start = from.current;
+      from.current = null;
+      if (!start) return;
+      const dx = e.clientX - start.x;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > 2 * Math.abs(e.clientY - start.y)) step(dx < 0 ? 1 : -1);
+    },
+  };
+}
+
+type BarProps = { page: number; count: number; onStep: (by: 1 | -1) => void; what: string; left?: ReactNode; right?: ReactNode };
+
+/** Previous and next at the thumbs, with room for two tools beside the page number. */
+export function PagerBar({ page, count, onStep, what, left, right }: BarProps) {
+  const arrow = `${BUTTON} w-14 shrink-0 px-0 disabled:cursor-default disabled:opacity-35`;
+  return (
+    <div className="flex shrink-0 items-center justify-between gap-2">
+      <button type="button" className={arrow} disabled={page === 0} aria-label={`Previous ${what}`} onClick={() => onStep(-1)}><Icon name="back" /></button>
+      {left}
+      <p role="status" className="min-w-0 text-center text-sm text-muted tabular-nums">{count > 1 ? `${page + 1} of ${count}` : ""}</p>
+      {right}
+      <button type="button" className={arrow} disabled={page >= count - 1} aria-label={`Next ${what}`} onClick={() => onStep(1)}><Icon name="next" /></button>
+    </div>
+  );
+}
+
+/** Splits items over as many pages as the space needs, going by their measured heights. */
+export function splitPages(heights: number[], room: number, gap: number): number[][] {
+  const pages: number[][] = [];
+  let used = 0;
+  heights.forEach((h, i) => {
+    const last = pages[pages.length - 1];
+    if (last && used + gap + h <= room) {
+      last.push(i);
+      used += gap + h;
+    } else {
+      pages.push([i]);
+      used = h;
+    }
+  });
+  return pages.length ? pages : [[]];
+}
+
+const PAGE_GAP = 12;
+
+/** A list shown a page at a time instead of scrolling. Give it a new key to start again at the first page. */
+export function Pages({ items, what, left, right }: { items: { key: string; node: ReactNode }[]; what: string; left?: ReactNode; right?: ReactNode }) {
+  const room = useRef<HTMLDivElement>(null);
+  const ruler = useRef<HTMLDivElement>(null);
+  const [pages, setPages] = useState<number[][]>([[]]);
+  const [first, setFirst] = useState(0);
+  // The page is found by its first item, so turning the phone keeps the place.
+  const page = Math.max(0, pages.findIndex((p) => p.includes(first)));
+
+  useLayoutEffect(() => {
+    const box = room.current;
+    const measure = ruler.current;
+    if (!box || !measure) return;
+    const fit = () => {
+      const heights = Array.from(measure.children, (c) => c.getBoundingClientRect().height);
+      const next = splitPages(heights, box.clientHeight - 1, PAGE_GAP);
+      setPages((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next));
+    };
+    fit();
+    const watch = new ResizeObserver(fit);
+    watch.observe(box);
+    // Watching each item too, since a font that arrives late changes their heights.
+    for (const item of measure.children) watch.observe(item);
+    return () => watch.disconnect();
+  }, [items]);
+
+  const step = (by: 1 | -1) => {
+    const to = pages[page + by]?.[0];
+    if (to !== undefined) setFirst(to);
+  };
+  const swipe = useSwipe(step);
+
+  return (
+    <>
+      <div ref={room} className="relative min-h-32 flex-1 touch-pan-y overflow-y-auto" {...swipe}>
+        <div ref={ruler} aria-hidden="true" inert className="invisible absolute inset-x-0 top-0 h-0 overflow-hidden">
+          {items.map((i) => <div key={i.key} className="flow-root">{i.node}</div>)}
+        </div>
+        <ul key={page} className="grid motion-safe:animate-sdk-fade-in" style={{ gap: PAGE_GAP }}>
+          {pages[page]?.map((n) => items[n] && <li key={items[n].key} className="flow-root min-w-0">{items[n].node}</li>)}
+        </ul>
+      </div>
+      <PagerBar page={page} count={pages.length} onStep={step} what={what} left={left} right={right} />
+    </>
+  );
+}
+
 const PATHS = {
+  back: "M14.5 5.500L8 12l6.500 6.500",
+  next: "M9.5 5.500L16 12l-6.500 6.500",
+  reset: "M5 5v5h5M5.500 10a7.500 7.500 0 1 1-1 4",
   altar: "M4 21h16M6 21v-5h12v5M8 16c0-4 1.5-6 4-6s4 2 4 6M12 10V8M12 3c1.5 1.7 1.5 3.3 0 5c-1.5-1.7-1.5-3.3 0-5Z",
   buddha: "M12 3.500a2.8 2.8 0 1 0 0 5.600a2.8 2.8 0 0 0 0-5.600ZM7 17c-.5-4 1.5-6.5 5-6.500s5.5 2.5 5 6.500M3.5 18.500c1.5-2.5 5-2.5 8.5-1.500c3.5-1 7-1 8.5 1.500c-2 2.5-15 2.5-17 0Z",
   prayers: "M12 20.500C9 18 7.5 16 7.5 13.500V8.500L11 3.500c.6-.8 1-.4 1 .4v16.600c3-2.5 4.5-4.5 4.5-7V8.500L13 3.500c-.6-.8-1-.4-1 .4M7.5 16L4 19M16.5 16L20 19",

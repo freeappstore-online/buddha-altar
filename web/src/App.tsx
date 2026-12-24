@@ -14,7 +14,7 @@ export const fas = initApp({ appId: "buddha-altar" });
 const NAV: NavItem[] = [
   { label: "Altar", href: "/", title: "Buddha Altar", icon: <Icon name="altar" /> },
   { label: "Buddha", href: "/buddha", title: "My Buddha — Buddha Altar", icon: <Icon name="buddha" /> },
-  { label: "Prayers", href: "/prayers", title: "Prayers — Buddha Altar", icon: <Icon name="prayers" /> },
+  { label: "Chants", href: "/prayers", title: "Chants — Buddha Altar", icon: <Icon name="prayers" /> },
   { label: "Sayings", href: "/sayings", title: "Sayings — Buddha Altar", icon: <Icon name="sayings" /> },
   { label: "Sit", href: "/sit", title: "Sit — Buddha Altar", icon: <Icon name="sit" /> },
 ];
@@ -25,7 +25,7 @@ const ABOUT =
   "A quiet altar to keep on your phone. Choose how your Buddha is shown, light a candle and incense, offer flowers and water, and pray. " +
   "Your altar and your own prayer stay on this device. The pictures and sounds were made for this app; no recordings are used. " +
   "Sayings are quoted from F. Max Müller’s Dhammapada and V. Fausböll’s Sutta-Nipata (1881, public domain). " +
-  "The verses in Prayers are traditional, with plain English by this app. Buddhist traditions differ, so follow your own teacher or temple where they do. " +
+  "The verses in Chants are traditional, with plain English by this app. Buddhist traditions differ, so follow your own teacher or temple where they do. " +
   "Free on https://freeappstore.online.";
 
 export default function App() {
@@ -37,7 +37,8 @@ export default function App() {
   }, []);
   const navigate = (href: string) => {
     window.history.pushState(null, "", href);
-    setPath(window.location.pathname);
+    // Tells the open screen too, so tapping its own tab goes back to its start.
+    window.dispatchEvent(new PopStateEvent("popstate"));
   };
   const Screen = SCREENS[path] ?? Altar;
 
@@ -57,8 +58,12 @@ export default function App() {
       headerActions={<MusicButton />}
     >
       <SoundSettings />
-      <div className="mx-auto w-full max-w-5xl p-4 sm:p-8">
-        <Screen />
+      {/* Every screen lives in the space between the top bar and the tabs, so the page itself never
+          scrolls. Only at very large text sizes can this box scroll, so nothing is ever cut off. */}
+      <div className="relative min-h-0 flex-[1_1_0px]">
+        <div className="absolute inset-0 overflow-y-auto overscroll-contain p-2 sm:p-4">
+          <Screen />
+        </div>
       </div>
     </Shell>
   );
@@ -105,7 +110,7 @@ function MusicButton() {
         aria-label={music === "off" ? "Music" : "Music, playing"}
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
-        className={`flex size-11 cursor-pointer items-center justify-center rounded-full hover:text-accent focus-visible:outline-2 focus-visible:outline-accent ${music === "off" ? "text-ink" : "bg-accent-soft text-accent-deep"}`}
+        className={`flex size-[44px] cursor-pointer items-center justify-center rounded-full hover:text-accent focus-visible:outline-2 focus-visible:outline-accent ${music === "off" ? "text-ink" : "bg-accent-soft text-accent-deep"}`}
       >
         <Icon name="music" />
       </button>
