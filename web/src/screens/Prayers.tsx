@@ -126,7 +126,7 @@ function Reader({ prayer, onBack }: { prayer: Prayer; onBack: () => void }) {
     () => [
       { key: "about", node: <p className="text-sm leading-snug text-muted">{prayer.about}</p> },
       ...(recording || prayer.credit ? [{ key: "credits", node: <Credits prayer={prayer} /> }] : []),
-      ...prayer.lines.map((l, i) => ({
+      ...[...prayer.lines, ...(recording?.closing ?? [])].map((l, i) => ({
         key: String(i),
         node: (
           <>

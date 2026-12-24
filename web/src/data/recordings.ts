@@ -1,6 +1,8 @@
 // Real people chanting, streamed from the page that publishes each recording.
 // Every licence was read on that page. See CLAUDE.md before adding one.
 
+import type { Line } from "./prayers";
+
 export type Recording = {
   src: string;
   by: string;
@@ -9,6 +11,8 @@ export type Recording = {
   licenceUrl: string;
   /** Too short to end; it goes round until stopped. */
   loop?: boolean;
+  /** Words chanted after the chant's own, shown so nothing sung is missing. */
+  closing?: Line[];
 };
 
 const monks = (file: string): Recording => ({
@@ -18,6 +22,12 @@ const monks = (file: string): Recording => ({
   licence: "CC BY-NC 4.0",
   licenceUrl: "https://creativecommons.org/licenses/by-nc/4.0/",
 });
+
+/** The blessing that ends the Sublime Attitudes in A Chanting Guide. */
+const BLESSING: Line[] = ([["Buddh", "Buddhas"], ["Dhamm", "Dhamma"], ["Saṅgh", "Saṅgha"]] as const).flatMap(([pali, english]) => [
+  { original: "Hotu sabbaṁ sumaṅgalaṁ, rakkhantu sabba-devatā.", english: "May there be every good blessing. May all the devas protect you." },
+  { original: `Sabba-${pali.toLowerCase()}ānubhāvena sotthī hontu nirantaraṁ.`, english: `Through the power of all the ${english}, may you forever be well.` },
+]);
 
 const COMMONS = "https://upload.wikimedia.org/wikipedia/commons/transcoded";
 const FILE = "https://commons.wikimedia.org/wiki/File:";
@@ -30,7 +40,7 @@ export const RECORDINGS: Record<string, Recording> = {
   "metta-pali": monks("15KaraniyaMettaSutta(p120).mp3"),
   mangala: monks("13MangalaSuttam(p115).mp3"),
   recollections: monks("07FiveRecollections(p25).mp3"),
-  attitudes: monks("12SublimeAttitudes(p34).mp3"),
+  attitudes: { ...monks("12SublimeAttitudes(p34).mp3"), closing: BLESSING },
   jaya: monks("18JayaParitta(p132).mp3"),
   veneration: monks("01Veneration(p165).mp3"),
   "heart-ja": {
