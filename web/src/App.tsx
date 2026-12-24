@@ -26,9 +26,9 @@ if (window.location.pathname === "/sit") window.history.replaceState(null, "", "
 
 const ABOUT =
   "A quiet altar to keep on your phone. Choose how your Buddha is shown, light a candle and incense, offer flowers and water, chant, turn a prayer wheel, move the beads, and sit. " +
-  "Your altar and your own prayer stay on this device. The pictures and sounds were made for this app; no recordings are used. " +
+  "Your altar and your own prayer stay on this device. The pictures, bells and music were made for this app. The chants to sing along with are real recordings, shared freely by monks, temples and lay people who are named beside each one; they play over the internet. " +
   "Sayings are quoted from F. Max Müller’s Dhammapada and V. Fausböll’s Sutta-Nipata (1881, public domain). " +
-  "The verses in Chants are traditional, with plain English by this app. Buddhist traditions differ, so follow your own teacher or temple where they do. " +
+  "The verses in Chants are traditional, with plain English by this app unless a translator is named. Buddhist traditions differ, so follow your own teacher or temple where they do. " +
   "Free on https://freeappstore.online.";
 
 export default function App() {
@@ -92,7 +92,18 @@ function MusicButton() {
   const [music, setMusic] = useState<Music>("off");
   const [sound] = useSetting<boolean>("sound");
   const toast = useToast();
-  useEffect(() => stopMusic, []);
+  useEffect(() => {
+    // Music under a chant would pull the singer off the note.
+    const quiet = () => {
+      stopMusic();
+      setMusic("off");
+    };
+    window.addEventListener("chant-begins", quiet);
+    return () => {
+      window.removeEventListener("chant-begins", quiet);
+      stopMusic();
+    };
+  }, []);
   useEffect(() => {
     if (sound === false) setMusic("off");
   }, [sound]);

@@ -1,14 +1,19 @@
 import { useToast } from "@freeappstore/sdk/ui";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { GROUPS, type Group, type Prayer } from "../data/prayers";
+import { RECORDINGS } from "../data/recordings";
 import { change, useAltar } from "../lib/altar";
 import { keepBeat, ringBell, soundOn, stopBeat } from "../lib/sound";
 import { BUTTON, Icon, Pages, ScreenTitle } from "../ui";
+import { SingAlong } from "./SingAlong";
 
 // Three steps, each one screen high: the traditions, the chants of one, and the chant itself.
 // The step is kept in the address, so the phone's own Back works.
 
 const OWN = "own";
+/** The chants with a recording, together in one list as well as each in its tradition. */
+const SING: Group = { title: "Sing along", prayers: GROUPS.flatMap((g) => g.prayers).filter((p) => RECORDINGS[p.id]) };
+const LISTS = [SING, ...GROUPS];
 const SPEEDS = [
   { rate: 0, label: "Off" },
   { rate: 40, label: "Slow" },
@@ -25,17 +30,21 @@ export function Prayers() {
     window.addEventListener("popstate", sync);
     return () => window.removeEventListener("popstate", sync);
   }, []);
+  // The list a chant was opened from, so its Back button returns there.
+  const from = useRef("");
   const go = (to: string) => {
+    if (LISTS.some((g) => g.title === to)) from.current = to;
     window.history.pushState(null, "", to ? `/prayers?open=${encodeURIComponent(to)}` : "/prayers");
     setOpen(to);
   };
 
-  const group = GROUPS.find((g) => g.title === open || g.prayers.some((p) => p.id === open));
-  const prayer = group?.prayers.find((p) => p.id === open);
+  const list = LISTS.find((g) => g.title === open);
+  const home = GROUPS.find((g) => g.prayers.some((p) => p.id === open));
+  const prayer = home?.prayers.find((p) => p.id === open);
 
   if (open === OWN) return <OwnPrayer onBack={() => go("")} />;
-  if (group && prayer) return <Reader key={prayer.id} prayer={prayer} onBack={() => go(group.title)} />;
-  if (group) return <ChantList key={group.title} group={group} onOpen={go} onBack={() => go("")} />;
+  if (home && prayer) return <Reader key={prayer.id} prayer={prayer} onBack={() => go(from.current || home.title)} />;
+  if (list) return <ChantList key={list.title} group={list} onOpen={go} onBack={() => go("")} />;
   return <Traditions onOpen={go} />;
 }
 
@@ -58,14 +67,19 @@ function Screen({ title, onBack, children }: { title: string; onBack?: () => voi
   );
 }
 
-const ROW = `${BUTTON} w-full justify-between px-4 text-left`;
+const ROW = `${BUTTON} w-full justify-between! px-4 text-left`;
 
 function Traditions({ onOpen }: { onOpen: (id: string) => void }) {
   const items = useMemo(
     () => [
-      ...GROUPS.map((g) => ({
+      ...LISTS.map((g) => ({
         key: g.title,
-        node: <button type="button" className={ROW} onClick={() => onOpen(g.title)}><span>{g.title}</span><span className="text-sm font-normal text-muted">{g.prayers.length}</span></button>,
+        node: (
+          <button type="button" className={ROW} onClick={() => onOpen(g.title)}>
+            <span className="flex items-center gap-2">{g === SING && <Icon name="music" size={18} />}{g.title}</span>
+            <span className="text-sm font-normal text-muted">{g.prayers.length}</span>
+          </button>
+        ),
       })),
       { key: OWN, node: <button type="button" className={ROW} onClick={() => onOpen(OWN)}><span>Your own prayer</span><Icon name="next" size={18} /></button> },
     ],
@@ -78,17 +92,40 @@ function ChantList({ group, onOpen, onBack }: { group: Group; onOpen: (id: strin
   const items = useMemo(
     () => group.prayers.map((p) => ({
       key: p.id,
-      node: <button type="button" className={ROW} onClick={() => onOpen(p.id)}><span>{p.title}</span><Icon name="next" size={18} /></button>,
+      node: <button type="button" className={ROW} onClick={() => onOpen(p.id)}><span>{p.title}</span>{RECORDINGS[p.id] ? <span className="flex text-accent"><Icon name="music" size={18} /><span className="sr-only">With a recording</span></span> : <Icon name="next" size={18} />}</button>,
     })),
     [group],
   );
   return <Screen title={group.title} onBack={onBack}><Pages items={items} what="page" /></Screen>;
 }
 
+const LINK = "text-accent underline underline-offset-2";
+
+/** Who made what is shown or heard, as their licences ask. */
+function Credits({ prayer }: { prayer: Prayer }) {
+  const recording = RECORDINGS[prayer.id];
+  const notes = [
+    ...(recording ? [{ text: `Recording: ${recording.by}.`, ...recording }] : []),
+    ...(prayer.credit ? [prayer.credit] : []),
+  ];
+  return (
+    <div className="grid gap-1 text-xs leading-snug text-muted">
+      {recording && !recording.loop && <p>To learn a line, tap Repeat where it starts and again where it ends. Speed slows it down.</p>}
+      {notes.map((n) => (
+        <p key={n.text}>
+          {n.text} <a className={LINK} href={n.page} target="_blank" rel="noreferrer">Source</a>, <a className={LINK} href={n.licenceUrl} target="_blank" rel="noreferrer">{n.licence}</a>
+        </p>
+      ))}
+    </div>
+  );
+}
+
 function Reader({ prayer, onBack }: { prayer: Prayer; onBack: () => void }) {
+  const recording = RECORDINGS[prayer.id];
   const items = useMemo(
     () => [
       { key: "about", node: <p className="text-sm leading-snug text-muted">{prayer.about}</p> },
+      ...(recording || prayer.credit ? [{ key: "credits", node: <Credits prayer={prayer} /> }] : []),
       ...prayer.lines.map((l, i) => ({
         key: String(i),
         node: (
@@ -104,7 +141,9 @@ function Reader({ prayer, onBack }: { prayer: Prayer; onBack: () => void }) {
   );
   return (
     <Screen title={prayer.title} onBack={onBack}>
-      <Pages items={items} what="page" left={<WoodenFish />} right={<Bell />} />
+      {recording
+        ? <SingAlong recording={recording} items={items} left={<WoodenFish />} right={<Bell />} />
+        : <Pages items={items} what="page" left={<WoodenFish />} right={<Bell />} />}
     </Screen>
   );
 }
