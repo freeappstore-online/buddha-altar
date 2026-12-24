@@ -91,16 +91,16 @@ export function AltarScene({ buddha, offerings, label, bowing = false, className
 
 const ROOM = { x: -800, y: -500, width: 2000, height: 1500 };
 
-/** Repeats a strip of the room to both sides, mirrored so the edges meet. */
+/** Repeats a strip of the room to both sides, mirrored. The strips overlap a little, so no line shows between them. */
 function Wide({ id, children }: { id: string; children: ReactNode }) {
   return (
     <g>
       <clipPath id={`${id}-clip`}><rect width="400" height="470" /></clipPath>
       <g id={id} clipPath={`url(#${id}-clip)`}>{children}</g>
-      <use href={`#${id}`} transform="scale(-1 1)" />
-      <use href={`#${id}`} transform="translate(800 0) scale(-1 1)" />
-      <use href={`#${id}`} transform="translate(-800 0)" />
-      <use href={`#${id}`} transform="translate(800 0)" />
+      <use href={`#${id}`} transform="translate(1 0) scale(-1 1)" />
+      <use href={`#${id}`} transform="translate(799 0) scale(-1 1)" />
+      <use href={`#${id}`} transform="translate(-798 0)" />
+      <use href={`#${id}`} transform="translate(798 0)" />
     </g>
   );
 }
@@ -134,7 +134,7 @@ function BackdropArt({ kind }: { kind: Backdrop }) {
         <circle cx="306" cy="78" r="26" fill="var(--sun)" opacity="0.8" />
         <Wide id="hills">
           <path d="M0 190 L56 120 L96 164 L150 84 L214 170 L262 116 L326 186 L368 146 L400 178 V470 H0 Z" fill="var(--hill-far)" />
-          <path d="M0 226 C60 196 110 232 168 206 C230 180 290 232 400 200 V470 H0 Z" fill="var(--mist)" opacity="0.75" />
+          <path d="M0 226 C60 196 110 232 168 206 C230 180 290 232 400 200 V470 H0 Z" fill="color-mix(in srgb, var(--mist) 75%, var(--hill-far))" />
           <path d="M0 280 C50 236 104 250 150 274 C220 236 300 232 400 288 V470 H0 Z" fill="var(--hill-mid)" />
           <path d="M0 316 C100 290 300 292 400 318 V470 H0 Z" fill="var(--hill-near)" />
         </Wide>
