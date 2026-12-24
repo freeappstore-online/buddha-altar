@@ -5,7 +5,7 @@ import { RECORDINGS } from "../data/recordings";
 import { change, useAltar } from "../lib/altar";
 import { keepBeat, ringBell, soundOn, stopBeat } from "../lib/sound";
 import { BUTTON, Icon, Pages, ScreenTitle } from "../ui";
-import { SingAlong } from "./SingAlong";
+import { SingAlong, TOOL } from "./SingAlong";
 
 // Three steps, each one screen high: the traditions, the chants of one, and the chant itself.
 // The step is kept in the address, so the phone's own Back works.
@@ -59,7 +59,7 @@ function Screen({ title, onBack, children }: { title: string; onBack?: () => voi
       {onBack ? (
         <div className="flex shrink-0 items-center gap-2">
           <button type="button" className={`${BUTTON} w-11 shrink-0 px-0`} aria-label="Back" onClick={onBack}><Icon name="back" /></button>
-          <h1 ref={heading} tabIndex={-1} data-fas-page-heading="" className="line-clamp-2 min-w-0 flex-1 text-lg leading-tight text-ink outline-none">{title}</h1>
+          <h1 ref={heading} tabIndex={-1} data-fas-page-heading="" className="line-clamp-2 font-[family-name:inherit]! font-semibold min-w-0 flex-1 text-lg leading-tight text-ink outline-none">{title}</h1>
         </div>
       ) : <ScreenTitle>{title}</ScreenTitle>}
       {children}
@@ -176,7 +176,7 @@ function WoodenFish() {
     setSpeed(next);
   };
   return (
-    <button type="button" aria-label={`Wooden fish beat: ${SPEEDS[speed]!.label}`} onClick={tap} className={`${BUTTON} w-16 flex-col gap-0 px-0 py-1 text-xs ${speed ? "border-accent bg-accent-soft text-accent-deep" : ""}`}>
+    <button type="button" aria-label={`Wooden fish beat: ${SPEEDS[speed]!.label}`} onClick={tap} className={`${TOOL} ${speed ? "border-accent bg-accent-soft text-accent-deep" : ""}`}>
       <Icon name="fish" size={20} />{speed ? SPEEDS[speed]!.label : "Beat"}
     </button>
   );
@@ -188,7 +188,7 @@ function Bell() {
     if (!ringBell()) toast.show(soundOn() ? "This phone couldn’t play the sound." : "Sound is off. You can turn it on in Settings.", { variant: "info" });
   };
   return (
-    <button type="button" onClick={tap} className={`${BUTTON} w-16 flex-col gap-0 px-0 py-1 text-xs`}>
+    <button type="button" onClick={tap} className={TOOL}>
       <Icon name="bell" size={20} />Bell
     </button>
   );

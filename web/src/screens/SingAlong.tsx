@@ -8,7 +8,8 @@ import { BUTTON, Icon, PRIMARY, Pages } from "../ui";
 
 const RATES = [1, 0.85, 0.7];
 const BACK = 5;
-const TOOL = `${BUTTON} w-16 flex-col gap-0 px-0 py-1 text-xs leading-tight`;
+/** A small button with a picture over one word. The marks win over the padding in BUTTON. */
+export const TOOL = `${BUTTON} w-16 flex-col gap-0.5! px-0! py-1! text-xs leading-tight whitespace-nowrap`;
 
 type Props = { recording: Recording; items: { key: string; node: ReactNode }[]; left: ReactNode; right: ReactNode };
 
