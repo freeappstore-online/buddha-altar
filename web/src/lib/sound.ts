@@ -1,4 +1,4 @@
-import { RATE, hall, pluckedString, rain, singingBowl, templeBell, woodenFish } from "./samples";
+import { RATE, atRate, hall, pluckedString, rain, singingBowl, templeBell, woodenFish } from "./samples";
 
 // Plays the calculated sounds. Nothing here runs until the person taps
 // something, because phones only allow sound to start from a tap.
@@ -12,36 +12,47 @@ let enabled = true;
 let volume = 0.8;
 const buffers = new Map<string, AudioBuffer>();
 
+function build(): Rig | null {
+  const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!Ctx) return null;
+  // Lets the bell be heard on an iPhone whose side switch is on silent, as music apps are.
+  const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+  if (session) session.type = "playback";
+  const ctx = new Ctx();
+  const out = ctx.createGain();
+  out.gain.value = volume;
+  const limit = ctx.createDynamicsCompressor();
+  out.connect(limit);
+  limit.connect(ctx.destination);
+  const echo = ctx.createGain();
+  echo.gain.value = 0.22;
+  const room = ctx.createConvolver();
+  // Unlike a played sound, a room echo is refused unless it has the phone's own sample rate.
+  const left = atRate(hall(11), ctx.sampleRate);
+  const impulse = ctx.createBuffer(2, left.length, ctx.sampleRate);
+  impulse.getChannelData(0).set(left);
+  impulse.getChannelData(1).set(atRate(hall(23), ctx.sampleRate));
+  room.buffer = impulse;
+  echo.connect(room);
+  room.connect(out);
+  const music = ctx.createGain();
+  music.gain.value = 0;
+  music.connect(out);
+  music.connect(echo);
+  return { ctx, out, echo, music };
+}
+
 function start(): Rig | null {
   if (!enabled) return null;
   if (!rig) {
-    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctx) return null;
-    // Lets the bell be heard on an iPhone whose side switch is on silent, as music apps are.
-    const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
-    if (session) session.type = "playback";
-    const ctx = new Ctx();
-    const out = ctx.createGain();
-    out.gain.value = volume;
-    const limit = ctx.createDynamicsCompressor();
-    out.connect(limit);
-    limit.connect(ctx.destination);
-    const echo = ctx.createGain();
-    echo.gain.value = 0.22;
-    const room = ctx.createConvolver();
-    const impulse = ctx.createBuffer(2, Math.floor(2.8 * RATE), RATE);
-    impulse.getChannelData(0).set(hall(11));
-    impulse.getChannelData(1).set(hall(23));
-    room.buffer = impulse;
-    echo.connect(room);
-    room.connect(out);
-    const music = ctx.createGain();
-    music.gain.value = 0;
-    music.connect(out);
-    music.connect(echo);
-    rig = { ctx, out, echo, music };
+    try {
+      rig = build();
+    } catch (e) {
+      // The altar must keep working in silence if a phone refuses sound.
+      console.error("Sound could not start", e);
+    }
   }
-  if (rig.ctx.state !== "running") void rig.ctx.resume().catch(() => undefined);
+  if (rig && rig.ctx.state !== "running") void rig.ctx.resume().catch(() => undefined);
   return rig;
 }
 
@@ -67,9 +78,11 @@ function play(r: Rig, b: AudioBuffer, level: number, to: AudioNode[], when = 0):
   return src;
 }
 
-export function ringBell(level = 0.8): void {
+/** Returns false if no sound could be made. */
+export function ringBell(level = 0.8): boolean {
   const r = start();
   if (r) play(r, buffer(r.ctx, "bell", templeBell), level, [r.out, r.echo]);
+  return r !== null;
 }
 
 export function ringBowl(level = 0.7): void {
@@ -77,9 +90,10 @@ export function ringBowl(level = 0.7): void {
   if (r) play(r, buffer(r.ctx, "bowl", () => singingBowl(220)), level, [r.out, r.echo]);
 }
 
-export function knock(level = 0.8): void {
+export function knock(level = 0.8): boolean {
   const r = start();
   if (r) play(r, buffer(r.ctx, "fish", woodenFish), level, [r.out, r.echo]);
+  return r !== null;
 }
 
 // ---- Wooden fish, kept at a steady beat ----

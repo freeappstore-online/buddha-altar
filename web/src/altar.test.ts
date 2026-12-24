@@ -53,3 +53,12 @@ it("makes sounds that start and end quietly and never clip", () => {
     expect(s.reduce((m, v) => Math.max(m, Math.abs(v)), 0)).toBeLessThanOrEqual(0.86);
   }
 });
+
+it("stretches the echo to the phone's own sample rate", () => {
+  const room = samples.hall(11);
+  for (const rate of [44100, 48000]) {
+    const out = samples.atRate(room, rate);
+    expect(out.length / rate).toBeCloseTo(room.length / samples.RATE, 3);
+    expect(out[rate]).toBeCloseTo(room[samples.RATE]!, 5);
+  }
+});

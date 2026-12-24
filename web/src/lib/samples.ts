@@ -181,3 +181,15 @@ export function hall(seed: number): Float32Array {
   }
   return normalise(out, 0.5);
 }
+
+/** The same sound at another sample rate. An echo must match the phone's own rate exactly. */
+export function atRate(samples: Float32Array, rate: number): Float32Array {
+  const out = new Float32Array(Math.floor((samples.length * rate) / RATE));
+  for (let i = 0; i < out.length; i++) {
+    const at = (i * RATE) / rate;
+    const k = Math.floor(at);
+    const a = samples[k] ?? 0;
+    out[i] = a + ((samples[k + 1] ?? 0) - a) * (at - k);
+  }
+  return out;
+}

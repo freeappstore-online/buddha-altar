@@ -53,9 +53,9 @@ export function Altar() {
     if (!change(patch)) toast.show("This phone didn’t save the altar. Private browsing or full storage can cause that.", { variant: "error" });
     setCaption(words);
   };
-  const sounded = (play: () => void) => {
-    if (!soundOn()) toast.show("Sound is off. You can turn it on in Settings.", { variant: "info" });
-    play();
+  const sounded = (play: () => boolean) => {
+    if (play()) return;
+    toast.show(soundOn() ? "This phone couldn’t play the sound." : "Sound is off. You can turn it on in Settings.", { variant: "info" });
   };
 
   const flowersWord = o.flowers === "faded" ? "Fresh flowers" : "Flowers";
