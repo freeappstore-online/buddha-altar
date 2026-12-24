@@ -39,7 +39,7 @@ export type Option<T extends string> = { value: T; label: string; note: string }
 export const FORMS: Option<Form>[] = [
   { value: "theravada", label: "Thai", note: "A flame rises from the crown of the head, as on many Buddha images in Thailand and Laos." },
   { value: "east", label: "East Asian", note: "Snail-shell curls and a rounded crown, as on many images in China, Korea, Japan and Vietnam." },
-  { value: "tibetan", label: "Tibetan", note: "Blue-black hair with a small jewel on the crown, as in Tibetan and Himalayan painting." },
+  { value: "tibetan", label: "Tibetan", note: "A small jewel on the crown, as on Tibetan and Himalayan images. In the painted finish the hair is blue-black." },
 ];
 
 export const GESTURES: Option<Gesture>[] = [
